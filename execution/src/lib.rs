@@ -12,7 +12,6 @@ use std::{
 use trusted_contracts::ExecutionIdentity;
 use trusted_rail::{rego, Decision, DecisionRecord};
 pub mod audit;
-pub mod certificate;
 mod launch;
 pub use launch::LaunchBinding;
 
@@ -219,22 +218,11 @@ pub trait Authority: Send + Sync {
 /// Operator-configured endpoint and credentials. Never construct from agent input.
 pub struct HttpAuthority {
     base: String,
-    credentials: Credentials,
+    token: String,
     client: reqwest::Client,
 }
-enum Credentials {
-    User(certificate::Identity),
-    File {
-        path: std::path::PathBuf,
-        issuer: String,
-    },
-}
 impl HttpAuthority {
-    pub fn new(base: String, identity: certificate::Identity) -> Result<Self, Error> {
-        identity.claims()?;
-        Self::configured(base, Credentials::User(identity))
-    }
-    fn configured(base: String, credentials: Credentials) -> Result<Self, Error> {
+    pub fn new(base: String, token: String) -> Result<Self, Error> {
         let url = reqwest::Url::parse(&base).map_err(|_| Error::Invalid)?;
         if !matches!(url.scheme(), "https" | "http")
             || url.host().is_none()
@@ -242,6 +230,7 @@ impl HttpAuthority {
             || url.password().is_some()
             || url.query().is_some()
             || url.fragment().is_some()
+            || token.len() < 16
         {
             return Err(Error::Invalid);
         }
@@ -252,62 +241,16 @@ impl HttpAuthority {
             .map_err(|_| Error::Invalid)?;
         Ok(Self {
             base: base.trim_end_matches('/').into(),
-            credentials,
+            token,
             client,
         })
     }
-    /// Executor credentials only, selected by the exact immutable execution binding.
-    /// The file is read on each call to allow provisioning and rotation independently.
-    pub fn from_identity_file(
-        base: String,
-        path: std::path::PathBuf,
-        issuer: String,
-    ) -> Result<Self, Error> {
-        certificate::identities(&path, &issuer)?;
-        Self::configured(base, Credentials::File { path, issuer })
-    }
-    fn identity(&self, body: &[u8]) -> Result<certificate::Identity, Error> {
-        match &self.credentials {
-            Credentials::User(identity) => Ok(identity.clone()),
-            Credentials::File { path, issuer } => {
-                let value: Value = serde_json::from_slice(body).map_err(|_| Error::Invalid)?;
-                let binding: Binding = serde_json::from_value(
-                    value
-                        .get("binding")
-                        .unwrap_or(&value["request"]["binding"])
-                        .clone(),
-                )
-                .map_err(|_| Error::Invalid)?;
-                let mut matching = certificate::identities(path, issuer)?
-                    .into_iter()
-                    .filter(|i| {
-                        i.claims().is_ok_and(|c| {
-                            c.issuer == *issuer
-                                && c.role == certificate::Role::Executor
-                                && c.binding.as_ref() == Some(&binding)
-                        })
-                    });
-                let identity = matching.next().ok_or(Error::Denied)?;
-                if matching.next().is_some() {
-                    return Err(Error::Invalid);
-                }
-                Ok(identity)
-            }
-        }
-    }
     async fn post(&self, path: &str, body: &impl Serialize) -> Result<Signed, Error> {
-        let url =
-            reqwest::Url::parse(&format!("{}{path}", self.base)).map_err(|_| Error::Invalid)?;
-        let body = serde_json::to_vec(body).map_err(|_| Error::Invalid)?;
-        let mut request = self
+        let mut response = self
             .client
-            .post(url.clone())
-            .header("content-type", "application/json");
-        for (name, value) in self.identity(&body)?.headers("POST", url.path(), &body)? {
-            request = request.header(name, value);
-        }
-        let mut response = request
-            .body(body)
+            .post(format!("{}{path}", self.base))
+            .bearer_auth(&self.token)
+            .json(body)
             .send()
             .await
             .map_err(|_| Error::Unavailable)?;
@@ -526,81 +469,5 @@ impl<T: Authority> Client<T> {
                 self.finish(permit, result).await
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod credential_selection_tests {
-    use super::*;
-    use certificate::{Certificate, Identity, Role, DOMAIN};
-    use std::os::unix::fs::PermissionsExt;
-    #[test]
-    fn node_file_reloads_selects_exact_executor_and_refuses_owner_fallback() {
-        let root = ed25519_dalek::SigningKey::from_bytes(&[51; 32]);
-        let holder = ed25519_dalek::SigningKey::from_bytes(&[52; 32]);
-        let issuer = hex::encode(root.verifying_key().as_bytes());
-        let binding:Binding=serde_json::from_value(serde_json::json!({"issuer":"standalone","owner":"alice","agent":"agent","names":["a"],"capabilities":["http-mandates-v2"],
-            "execution":{"namespace":"alice","workload":"agent","allocation_id":"a","lease_id":"l","generation":1,"node_id":"n"}})).unwrap();
-        let mint = |role: Role| Identity {
-            certificate: Certificate {
-                domain: DOMAIN.into(),
-                id: certificate::random_id().unwrap(),
-                issuer: issuer.clone(),
-                user: "hosting-service".into(),
-                public_key: hex::encode(holder.verifying_key().as_bytes()),
-                role,
-                parent: if role == Role::Owner {
-                    None
-                } else {
-                    Some("aa".repeat(32))
-                },
-                binding: if role == Role::Executor {
-                    Some(binding.clone())
-                } else {
-                    None
-                },
-                not_before: now(),
-                expires_at: now() + 100,
-            }
-            .sign(&root)
-            .unwrap(),
-            private_key: hex::encode(holder.to_bytes()),
-        };
-        let dir = std::env::temp_dir().join(format!(
-            "mandate-node-test-{}",
-            certificate::random_id().unwrap()
-        ));
-        std::fs::create_dir(&dir).unwrap();
-        let path = dir.join("identities");
-        std::fs::write(&path, b"[]").unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
-        let client = HttpAuthority::from_identity_file(
-            "http://127.0.0.1:1".into(),
-            path.clone(),
-            issuer.clone(),
-        )
-        .unwrap();
-        let request = serde_json::to_vec(&serde_json::json!({"binding":binding})).unwrap();
-        assert!(client.identity(&request).is_err());
-        std::fs::write(&path, serde_json::to_vec(&vec![mint(Role::Owner)]).unwrap()).unwrap();
-        assert!(client.identity(&request).is_err());
-        let identity = mint(Role::Executor);
-        std::fs::write(&path, serde_json::to_vec(&vec![identity.clone()]).unwrap()).unwrap();
-        assert_eq!(
-            client.identity(&request).unwrap().claims().unwrap().role,
-            Role::Executor
-        );
-        let mut other = binding;
-        other.execution.generation += 1;
-        assert!(client
-            .identity(&serde_json::to_vec(&serde_json::json!({"binding":other})).unwrap())
-            .is_err());
-        std::fs::write(
-            &path,
-            serde_json::to_vec(&vec![identity.clone(), identity]).unwrap(),
-        )
-        .unwrap();
-        assert!(client.identity(&request).is_err());
-        std::fs::remove_dir_all(dir).unwrap();
     }
 }

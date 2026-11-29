@@ -49,33 +49,7 @@ async fn oversized_authority_response_is_bounded_before_json_decoding() {
             .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 600000\r\nConnection: close\r\n\r\n")
             .unwrap();
     });
-    use trusted_rail_execution::certificate::{Certificate, Identity, Role, DOMAIN};
-    let root = ed25519_dalek::SigningKey::from_bytes(&[1; 32]);
-    let user = ed25519_dalek::SigningKey::from_bytes(&[2; 32]);
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs();
-    let cert = Certificate {
-        domain: DOMAIN.into(),
-        id: "aa".repeat(32),
-        issuer: hex::encode(root.verifying_key().as_bytes()),
-        user: "owner".into(),
-        public_key: hex::encode(user.verifying_key().as_bytes()),
-        role: Role::Owner,
-        parent: None,
-        binding: None,
-        not_before: now,
-        expires_at: now + 3600,
-    };
-    let authority = HttpAuthority::new(
-        url,
-        Identity {
-            certificate: cert.sign(&root).unwrap(),
-            private_key: hex::encode(user.to_bytes()),
-        },
-    )
-    .unwrap();
+    let authority = HttpAuthority::new(url, "synthetic-private-token".into()).unwrap();
     assert!(matches!(
         authority.prepare(&request()).await,
         Err(trusted_rail_execution::Error::Untrusted)
