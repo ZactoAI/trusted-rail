@@ -23,3 +23,17 @@ witness needs its own operator, storage and pinned key. This establishes continu
 only through the witnessed head; callers must check checkpoint freshness. It does
 not prove that an executor truthfully reported an outcome, that every action was
 intercepted, or that a payment settled. Policy evaluation proofs are separate.
+
+`certificate` implements Mandate-issued Ed25519 user certificates and signed
+requests. `HttpAuthority::new` takes a client `Identity`, never a shared bearer
+secret. `from_identity_file` reloads a private JSON identity array and chooses
+only an Executor certificate matching the complete request binding and pinned
+Authority issuer; rotation takes effect without restarting the node. The file
+can start empty and every request then fails closed. Private keys never appear
+in request headers. Certificates carry user, holder public key, role, expiry and
+(optional) parent/execution binding. Authority persists issuance, revocation and
+nonce replay protection; offline certificate signature verification alone does
+not establish current authorization. Request signatures bind the exact method,
+path/query, body hash, certificate hash, time and nonce. This is an application
+protocol, not X.509 or an RFC 9421 wire encoding. Use TLS outside trusted local
+transport and pin the response signing key through operator configuration.
