@@ -23,7 +23,7 @@ alloy-consensus = { version = "2", default-features = false, features = ["std", 
 alloy-eips = { version = "2", default-features = false, features = ["std"] }
 alloy-primitives = { version = "1", default-features = false, features = ["std"] }
 alloy-json-abi = { version = "1", default-features = false, features = ["std"] }
-alloy-dyn-abi = { version = "1", default-features = false, features = ["std"] }
+alloy-dyn-abi = { version = "1", default-features = false, features = ["std", "eip712"] }
 
 [profile.dev]
 debug = 0

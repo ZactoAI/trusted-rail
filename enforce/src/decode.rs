@@ -216,7 +216,10 @@ fn abi_json(value: &DynSolValue) -> Value {
         DynSolValue::Function(f) => json!(format!("0x{}", hex::encode(f))),
         DynSolValue::Bytes(b) => json!(format!("0x{}", hex::encode(b))),
         DynSolValue::String(s) => json!(s),
-        DynSolValue::Array(items) | DynSolValue::FixedArray(items) | DynSolValue::Tuple(items) => {
+        DynSolValue::Array(items)
+        | DynSolValue::FixedArray(items)
+        | DynSolValue::Tuple(items)
+        | DynSolValue::CustomStruct { tuple: items, .. } => {
             Value::Array(items.iter().map(abi_json).collect())
         }
     }

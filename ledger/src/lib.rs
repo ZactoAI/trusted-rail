@@ -183,7 +183,188 @@ fn bundle(connection: &Connection, sha: &str) -> Result<PolicyBundle> {
     stored(&text)
 }
 
+/// A write transaction shared by policy state and the embedding Authority's domain data.
+/// Dropping it, returning an error, or unwinding rolls back every change.
+pub struct Write<'a> {
+    connection: &'a Connection,
+}
+impl Write<'_> {
+    /// Domain tables must live in this same database to participate in the commit.
+    pub fn connection(&self) -> &Connection {
+        self.connection
+    }
+
+    /// The effective policy, read in the same snapshot as domain metadata.
+    pub fn policy(&self, execution: &ExecutionIdentity) -> Result<PolicyBundle> {
+        let current = agent(self.connection, &execution_key(execution)?)?.ok_or(Error::Rejected)?;
+        bundle(self.connection, &current.policy)
+    }
+
+    pub fn activate(
+        &self,
+        execution: &ExecutionIdentity,
+        policy: &PolicyBundle,
+        state: Option<&Value>,
+    ) -> Result<()> {
+        let root = match state {
+            Some(state) => state_root(state)?,
+            None => NO_STATE_ROOT.into(),
+        };
+        let state = state.map(text).transpose()?;
+        let key = execution_key(execution)?;
+        let tx = self.connection;
+        if db(tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM revoked WHERE execution=?1)",
+            params![key],
+            |row| row.get::<_, bool>(0),
+        ))? {
+            return Err(Error::Rejected);
+        }
+        Ledger::store_policy(tx, policy)?;
+        match agent(tx, &key)? {
+            None => {
+                db(tx.execute(
+                    "INSERT INTO agents(execution,policy,state,root) VALUES(?1,?2,?3,?4)",
+                    params![key, policy.policy.sha256, state, root],
+                ))?;
+            }
+            Some(old)
+                if old.decisions == 0 && old.policy == policy.policy.sha256 && old.root == root => {
+            }
+            Some(_) => return Err(Error::Conflict),
+        }
+        Ok(())
+    }
+
+    pub fn set_policy(&self, execution: &ExecutionIdentity, policy: &PolicyBundle) -> Result<()> {
+        let key = execution_key(execution)?;
+        let tx = self.connection;
+        Ledger::store_policy(tx, policy)?;
+        if db(tx.execute(
+            "UPDATE agents SET policy=?1 WHERE execution=?2 AND active=1",
+            params![policy.policy.sha256, key],
+        ))? != 1
+        {
+            return Err(Error::Rejected);
+        }
+        Ok(())
+    }
+
+    pub fn revoke(&self, execution: &ExecutionIdentity) -> Result<()> {
+        let key = execution_key(execution)?;
+        let tx = self.connection;
+        db(tx.execute("INSERT OR IGNORE INTO revoked VALUES(?1)", params![key]))?;
+        db(tx.execute(
+            "UPDATE agents SET active=0 WHERE execution=?1",
+            params![key],
+        ))?;
+        Ok(())
+    }
+
+    pub fn decide(&self, action: Action, attempt: Attempt) -> Result<DecisionRecord> {
+        let key = execution_key(&attempt.execution)?;
+        let at = number(attempt.evaluated_at_unix)?;
+        let tx = self.connection;
+        let agent = agent(tx, &key)?
+            .filter(|agent| agent.active)
+            .ok_or(Error::Rejected)?;
+        // A proof batch requires time to move forward along the chain.
+        if at < agent.last_at
+            || db(tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM records WHERE execution=?1 AND action=?2)",
+                params![key, attempt.action_id],
+                |row| row.get::<_, bool>(0),
+            ))?
+        {
+            return Err(Error::Conflict);
+        }
+        let policy = bundle(tx, &agent.policy)?;
+        let request = action.request(Subject {
+            execution: attempt.execution,
+            principal: attempt.principal,
+            action_id: attempt.action_id,
+            context: attempt.context,
+            previous_state_root: agent.root,
+            state: agent.state.as_deref().map(stored).transpose()?,
+            evaluated_at_unix: attempt.evaluated_at_unix,
+            validity: attempt.validity,
+        });
+        let moved = RegorusEngine.transition(&policy, &request)?;
+        db(tx.execute(
+            "INSERT INTO records VALUES(?1,?2,?3,?4,?5,?6)",
+            params![
+                key,
+                agent.decisions,
+                request.action_id,
+                agent.policy,
+                text(&request)?,
+                text(&moved.record)?
+            ],
+        ))?;
+        let state = match &moved.next_state {
+            Some(next) => Some(text(next)?),
+            None => agent.state,
+        };
+        db(tx.execute(
+            "UPDATE agents SET state=?1,root=?2,decisions=decisions+1,last_at=?3 WHERE execution=?4",
+            params![state, moved.record.next_state_root, at, key],
+        ))?;
+        Ok(moved.record)
+    }
+
+    pub fn head(&self, execution: &ExecutionIdentity) -> Result<Head> {
+        let connection = self.connection;
+        let agent = agent(connection, &execution_key(execution)?)?.ok_or(Error::Rejected)?;
+        Ok(Head {
+            state_root: agent.root,
+            state: agent.state.as_deref().map(stored).transpose()?,
+            decisions: agent.decisions as u64,
+            proven: agent.proven as u64,
+            active: agent.active,
+        })
+    }
+
+    /// Evaluate against the current state without consuming it. A multi-mandate
+    /// authority evaluates all members before recording any allowed transition.
+    pub fn evaluate(&self, action: Action, attempt: Attempt) -> Result<DecisionRecord> {
+        let current = agent(self.connection, &execution_key(&attempt.execution)?)?
+            .filter(|a| a.active)
+            .ok_or(Error::Rejected)?;
+        let policy = bundle(self.connection, &current.policy)?;
+        let request = action.request(Subject {
+            execution: attempt.execution,
+            principal: attempt.principal,
+            action_id: attempt.action_id,
+            context: attempt.context,
+            previous_state_root: current.root,
+            state: current.state.as_deref().map(stored).transpose()?,
+            evaluated_at_unix: attempt.evaluated_at_unix,
+            validity: attempt.validity,
+        });
+        Ok(RegorusEngine.transition(&policy, &request)?.record)
+    }
+}
+
 impl Ledger {
+    /// Read domain tables. Do not call another Ledger method while holding this guard.
+    pub fn connection(&self) -> Result<std::sync::MutexGuard<'_, Connection>> {
+        self.connection.lock().map_err(|_| Error::Unavailable)
+    }
+
+    /// Serialize lifecycle changes, authorization state and domain records in one
+    /// SQLite IMMEDIATE transaction, including across processes.
+    pub fn transaction<T, E: From<Error>>(
+        &self,
+        work: impl FnOnce(&Write<'_>) -> std::result::Result<T, E>,
+    ) -> std::result::Result<T, E> {
+        let mut connection = self.connection().map_err(E::from)?;
+        let tx = db(connection.transaction_with_behavior(TransactionBehavior::Immediate))
+            .map_err(E::from)?;
+        let answer = work(&Write { connection: &tx })?;
+        db(tx.commit()).map_err(E::from)?;
+        Ok(answer)
+    }
+
     /// Opens or creates the ledger file. Its directory must be private to the
     /// owner: the file holds every agent's policy and state.
     pub fn open(path: &Path, verifier: Arc<dyn ProofVerifier>) -> Result<Self> {
@@ -258,68 +439,21 @@ impl Ledger {
         policy: &PolicyBundle,
         state: Option<&Value>,
     ) -> Result<()> {
-        let root = match state {
-            Some(state) => state_root(state)?,
-            None => NO_STATE_ROOT.into(),
-        };
-        let state = state.map(text).transpose()?;
-        let key = execution_key(execution)?;
-        let mut connection = self.connection.lock().map_err(|_| Error::Unavailable)?;
-        let tx = db(connection.transaction_with_behavior(TransactionBehavior::Immediate))?;
-        if db(tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM revoked WHERE execution=?1)",
-            params![key],
-            |row| row.get::<_, bool>(0),
-        ))? {
-            return Err(Error::Rejected);
-        }
-        Self::store_policy(&tx, policy)?;
-        match agent(&tx, &key)? {
-            None => {
-                db(tx.execute(
-                    "INSERT INTO agents(execution,policy,state,root) VALUES(?1,?2,?3,?4)",
-                    params![key, policy.policy.sha256, state, root],
-                ))?;
-            }
-            Some(old)
-                if old.decisions == 0 && old.policy == policy.policy.sha256 && old.root == root => {
-            }
-            Some(_) => return Err(Error::Conflict),
-        }
-        db(tx.commit())
+        self.transaction(|tx| tx.activate(execution, policy, state))
     }
 
     /// Replaces a running agent's policy and keeps its state, so changing a
     /// limit does not reset what was spent. Later decisions use the new policy;
     /// a proof batch never spans the change.
     pub fn set_policy(&self, execution: &ExecutionIdentity, policy: &PolicyBundle) -> Result<()> {
-        let key = execution_key(execution)?;
-        let mut connection = self.connection.lock().map_err(|_| Error::Unavailable)?;
-        let tx = db(connection.transaction_with_behavior(TransactionBehavior::Immediate))?;
-        Self::store_policy(&tx, policy)?;
-        if db(tx.execute(
-            "UPDATE agents SET policy=?1 WHERE execution=?2 AND active=1",
-            params![policy.policy.sha256, key],
-        ))? != 1
-        {
-            return Err(Error::Rejected);
-        }
-        db(tx.commit())
+        self.transaction(|tx| tx.set_policy(execution, policy))
     }
 
     /// Ends an agent's chain for good. Recorded even when the activation has not
     /// arrived, so reordered lifecycle messages cannot revive a retired agent.
     /// Its recorded decisions can still be proven.
     pub fn revoke(&self, execution: &ExecutionIdentity) -> Result<()> {
-        let key = execution_key(execution)?;
-        let mut connection = self.connection.lock().map_err(|_| Error::Unavailable)?;
-        let tx = db(connection.transaction_with_behavior(TransactionBehavior::Immediate))?;
-        db(tx.execute("INSERT OR IGNORE INTO revoked VALUES(?1)", params![key]))?;
-        db(tx.execute(
-            "UPDATE agents SET active=0 WHERE execution=?1",
-            params![key],
-        ))?;
-        db(tx.commit())
+        self.transaction(|tx| tx.revoke(execution))
     }
 
     /// Decides one action against the agent's current policy and state and, in
@@ -327,68 +461,15 @@ impl Ledger {
     /// approval-required decisions are recorded too and leave the state as it
     /// was. An error records nothing; the caller must treat it as a refusal.
     pub fn decide(&self, action: Action, attempt: Attempt) -> Result<DecisionRecord> {
-        let key = execution_key(&attempt.execution)?;
-        let at = number(attempt.evaluated_at_unix)?;
-        let mut connection = self.connection.lock().map_err(|_| Error::Unavailable)?;
-        let tx = db(connection.transaction_with_behavior(TransactionBehavior::Immediate))?;
-        let agent = agent(&tx, &key)?
-            .filter(|agent| agent.active)
-            .ok_or(Error::Rejected)?;
-        // A proof batch requires time to move forward along the chain.
-        if at < agent.last_at
-            || db(tx.query_row(
-                "SELECT EXISTS(SELECT 1 FROM records WHERE execution=?1 AND action=?2)",
-                params![key, attempt.action_id],
-                |row| row.get::<_, bool>(0),
-            ))?
-        {
-            return Err(Error::Conflict);
-        }
-        let policy = bundle(&tx, &agent.policy)?;
-        let request = action.request(Subject {
-            execution: attempt.execution,
-            principal: attempt.principal,
-            action_id: attempt.action_id,
-            context: attempt.context,
-            previous_state_root: agent.root,
-            state: agent.state.as_deref().map(stored).transpose()?,
-            evaluated_at_unix: attempt.evaluated_at_unix,
-            validity: attempt.validity,
-        });
-        let moved = RegorusEngine.transition(&policy, &request)?;
-        db(tx.execute(
-            "INSERT INTO records VALUES(?1,?2,?3,?4,?5,?6)",
-            params![
-                key,
-                agent.decisions,
-                request.action_id,
-                agent.policy,
-                text(&request)?,
-                text(&moved.record)?
-            ],
-        ))?;
-        let state = match &moved.next_state {
-            Some(next) => Some(text(next)?),
-            None => agent.state,
-        };
-        db(tx.execute(
-            "UPDATE agents SET state=?1,root=?2,decisions=decisions+1,last_at=?3 WHERE execution=?4",
-            params![state, moved.record.next_state_root, at, key],
-        ))?;
-        db(tx.commit())?;
-        Ok(moved.record)
+        self.transaction(|tx| tx.decide(action, attempt))
     }
 
     pub fn head(&self, execution: &ExecutionIdentity) -> Result<Head> {
-        let connection = self.connection.lock().map_err(|_| Error::Unavailable)?;
-        let agent = agent(&connection, &execution_key(execution)?)?.ok_or(Error::Rejected)?;
-        Ok(Head {
-            state_root: agent.root,
-            state: agent.state.as_deref().map(stored).transpose()?,
-            decisions: agent.decisions as u64,
-            proven: agent.proven as u64,
-            active: agent.active,
-        })
+        let connection = self.connection()?;
+        Write {
+            connection: &connection,
+        }
+        .head(execution)
     }
 
     /// The unproven decisions that follow the last proven one, at most `limit`
@@ -448,6 +529,17 @@ impl Ledger {
         summary: &BatchRecord,
         receipt: &[u8],
     ) -> Result<()> {
+        self.record_proof_with(execution, summary, receipt, |_| Ok(()))
+    }
+
+    /// The caller's audit write commits atomically with the verified proof.
+    pub fn record_proof_with(
+        &self,
+        execution: &ExecutionIdentity,
+        summary: &BatchRecord,
+        receipt: &[u8],
+        audit: impl FnOnce(&Write<'_>) -> Result<()>,
+    ) -> Result<()> {
         let key = execution_key(execution)?;
         let covered = |connection: &Connection| -> Result<i64> {
             let agent = agent(connection, &key)?.ok_or(Error::Rejected)?;
@@ -478,6 +570,7 @@ impl Ledger {
             "UPDATE agents SET proven=proven+?1 WHERE execution=?2",
             params![summary.count, key],
         ))?;
+        audit(&Write { connection: &tx })?;
         db(tx.commit())
     }
 
@@ -492,12 +585,23 @@ impl Ledger {
         limit: usize,
         prover: &dyn Prover,
     ) -> Result<Option<BatchRecord>> {
+        self.prove_next_with(execution, limit, prover, |_, _| Ok(()))
+    }
+    pub fn prove_next_with(
+        &self,
+        execution: &ExecutionIdentity,
+        limit: usize,
+        prover: &dyn Prover,
+        audit: impl FnOnce(&Write<'_>, &BatchRecord) -> Result<()>,
+    ) -> Result<Option<BatchRecord>> {
         let Some(batch) = self.next_batch(execution, limit)? else {
             return Ok(None);
         };
         let public_values = encode_batch_public_values(&batch.summary)?;
         let receipt = prover.prove(&batch.witness, &public_values)?;
-        self.record_proof(execution, &batch.summary, &receipt)?;
+        self.record_proof_with(execution, &batch.summary, &receipt, |tx| {
+            audit(tx, &batch.summary)
+        })?;
         Ok(Some(batch.summary))
     }
 

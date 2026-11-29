@@ -1,0 +1,26 @@
+[package]
+name = "trusted-rail-execution"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Shared Authority execution protocol and fail-closed execution client"
+
+[workspace]
+
+[dependencies]
+trusted-rail = { path = ".." }
+trusted-contracts = { git = "https://github.com/attestx/trusted-data-router", rev = "5aa93d4be778cf84714954c6d9f28631524610f7" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+async-trait = "0.1"
+ed25519-dalek = "2"
+getrandom = "0.2"
+hex = "0.4"
+thiserror = "2"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[profile.dev]
+debug = 0
