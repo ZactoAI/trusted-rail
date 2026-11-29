@@ -32,3 +32,7 @@ jobs:
       - run: cargo clippy --locked --manifest-path enforce/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --locked --manifest-path enforce/Cargo.toml
       - run: python3 scripts/check_engine_features.py enforce/Cargo.toml
+      - run: cargo fmt --manifest-path execution/Cargo.toml -- --check
+      - run: cargo clippy --locked --manifest-path execution/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --locked --manifest-path execution/Cargo.toml
+      - run: python3 scripts/check_engine_features.py execution/Cargo.toml

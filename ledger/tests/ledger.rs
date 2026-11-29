@@ -97,6 +97,54 @@ fn fresh() -> Value {
 }
 
 #[test]
+fn crash_inside_shared_transaction_leaves_neither_domain_nor_policy_state() {
+    const CHILD_DIR: &str = "RAIL_TRANSACTION_CRASH_TEST_DIR";
+    if let Ok(path) = std::env::var(CHILD_DIR) {
+        let ledger = Ledger::open(
+            &std::path::Path::new(&path).join("ledger.db"),
+            Arc::new(Digest32),
+        )
+        .unwrap();
+        let _: trusted_rail::Result<()> = ledger.transaction(|tx| {
+            tx.activate(&agent("crash"), &policy(100), Some(&fresh()))?;
+            tx.connection()
+                .execute("INSERT INTO domain VALUES('crash')", [])
+                .unwrap();
+            // Abrupt termination skips transaction Drop and connection cleanup.
+            std::process::exit(78);
+        });
+        unreachable!();
+    }
+    let dir = private_dir();
+    let ledger = open(&dir);
+    ledger
+        .connection()
+        .unwrap()
+        .execute("CREATE TABLE domain(id TEXT PRIMARY KEY)", [])
+        .unwrap();
+    drop(ledger);
+    let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "crash_inside_shared_transaction_leaves_neither_domain_nor_policy_state",
+        ])
+        .env(CHILD_DIR, dir.path())
+        .status()
+        .unwrap();
+    assert_eq!(status.code(), Some(78));
+    let ledger = open(&dir);
+    assert!(matches!(ledger.head(&agent("crash")), Err(Error::Rejected)));
+    assert_eq!(
+        ledger
+            .connection()
+            .unwrap()
+            .query_row("SELECT count(*) FROM domain", [], |r| r.get::<_, u64>(0))
+            .unwrap(),
+        0
+    );
+}
+
+#[test]
 fn a_budget_is_kept_across_decisions_and_restarts() {
     let dir = private_dir();
     let who = agent("trader");
