@@ -79,9 +79,9 @@ impl Certificate {
             Role::Auditor if self.parent.is_some() && self.binding.is_none() => (),
             Role::Executor if self.parent.is_some() => {
                 let binding = self.binding.as_ref().ok_or(Error::Invalid)?;
-                if binding.owner != self.user {
-                    return Err(Error::Invalid);
-                }
+                // `user` is the Mandate account; `binding.owner` is a resource
+                // namespace owned by it. Authority checks that relationship when
+                // issuing and using the certificate. They need not be identical.
                 // Reuse the execution protocol's identity and capability validation.
                 let kind = if binding.capabilities == [crate::WALLET_CAPABILITY] {
                     crate::Kind::WalletSign

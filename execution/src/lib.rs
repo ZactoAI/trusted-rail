@@ -546,7 +546,7 @@ mod credential_selection_tests {
                 domain: DOMAIN.into(),
                 id: certificate::random_id().unwrap(),
                 issuer: issuer.clone(),
-                user: "alice".into(),
+                user: "hosting-service".into(),
                 public_key: hex::encode(holder.verifying_key().as_bytes()),
                 role,
                 parent: if role == Role::Owner {

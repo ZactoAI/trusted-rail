@@ -37,3 +37,9 @@ not establish current authorization. Request signatures bind the exact method,
 path/query, body hash, certificate hash, time and nonce. This is an application
 protocol, not X.509 or an RFC 9421 wire encoding. Use TLS outside trusted local
 transport and pin the response signing key through operator configuration.
+
+The certificate `user` is the Mandate account. The execution `binding.owner` is
+a resource namespace owned by that account, and may differ from `user`. Authority
+checks namespace ownership when issuing and using certificates; the SDK checks
+the issuer and exact signed binding. A service such as ClawUp can use one account
+with separate namespaces without becoming a certificate issuer.
