@@ -17,10 +17,12 @@ fn main() {
         std::fs::create_dir_all(dir).unwrap();
         // Invalidate a previous result before checking this candidate. A failed
         // run must not leave an apparently approved manifest in the output dir.
-        match std::fs::remove_file(dir.join("program.json")) {
-            Ok(()) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => panic!("invalidate previous manifest: {error}"),
+        for name in ["program.json", "vk.bin"] {
+            match std::fs::remove_file(dir.join(name)) {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => panic!("invalidate previous {name}: {error}"),
+            }
         }
     }
     let elf = std::fs::read(path).expect("read ELF");
@@ -93,7 +95,13 @@ fn main() {
             packed = (packed << 31) + num_bigint::BigUint::from(word.as_canonical_u32());
         }
         let hash = format!("{:0>64}", packed.to_str_radix(16));
-        let manifest = serde_json::json!({"ziren_revision":"c9988a098d92bc55a85ca9307c470d1f97be3337","program_sha256":hex::encode(Sha256::digest(&elf)),"program_vkey_hash":format!("0x{hash}"),"verifying_key_sha256":hex::encode(Sha256::digest(hex::decode(&hash).unwrap()))});
+        // The whole STARK verifying key, for checking compressed proofs.
+        // zkm-verifier's StarkVerifier reads `ZKMVerifyingKey { vk }`, a
+        // one-field struct, which bincode encodes as the key itself.
+        let stark_vk = bincode::serialize(&vk).unwrap();
+        std::fs::write(dir.join("vk.bin.tmp"), &stark_vk).unwrap();
+        std::fs::rename(dir.join("vk.bin.tmp"), dir.join("vk.bin")).unwrap();
+        let manifest = serde_json::json!({"ziren_revision":"c9988a098d92bc55a85ca9307c470d1f97be3337","program_sha256":hex::encode(Sha256::digest(&elf)),"program_vkey_hash":format!("0x{hash}"),"verifying_key_sha256":hex::encode(Sha256::digest(hex::decode(&hash).unwrap())),"stark_vk_sha256":hex::encode(Sha256::digest(&stark_vk))});
         std::fs::write(
             dir.join("program.json.tmp"),
             serde_json::to_vec_pretty(&manifest).unwrap(),
