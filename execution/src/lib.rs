@@ -2,7 +2,6 @@
 //! consumes budget once; claiming dispatch is a separate, revocation-fenced
 //! transition. An ambiguous external outcome is never automatically resent.
 use async_trait::async_trait;
-use ed25519_dalek::{Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -11,8 +10,15 @@ use std::{
 };
 use trusted_contracts::ExecutionIdentity;
 use trusted_rail::{rego, Decision, DecisionRecord};
+mod algorithms;
 pub mod audit;
+mod keys;
 mod launch;
+pub use algorithms::{Algorithm, Key, PublicKey};
+pub use keys::{
+    sign, Entry, KeyIds, PublicKeys, Record, Signer, CHECKPOINT_CONTEXT, SEGMENT_CONTEXT,
+    SNAPSHOT_CONTEXT,
+};
 pub use launch::LaunchBinding;
 
 pub const PROTOCOL: u32 = 2;
@@ -169,12 +175,16 @@ pub struct Snapshot {
     pub evaluations: Vec<Evaluation>,
     pub result: Option<Value>,
 }
+impl Record for Snapshot {
+    const CONTEXT: &'static str = SNAPSHOT_CONTEXT;
+}
 
+/// Signed canonical bytes, with one signature per algorithm of the signer.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Signed {
     pub signed: String,
-    pub signature: String,
+    pub signatures: Vec<Entry>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -291,7 +301,7 @@ impl Authority for HttpAuthority {
 
 pub struct Client<T> {
     authority: T,
-    key: VerifyingKey,
+    keys: PublicKeys,
 }
 /// A dispatch claim is consumed by completion. Its nonce is created by the SDK,
 /// independently for each invocation, never by the agent.
@@ -340,32 +350,16 @@ impl<T: Authority> Client<T> {
         )
         .await
     }
-    pub fn new(authority: T, public_key: &str) -> Result<Self, Error> {
-        let bytes: [u8; 32] = hex::decode(public_key)
-            .map_err(|_| Error::Invalid)?
-            .try_into()
-            .map_err(|_| Error::Invalid)?;
-        let key = VerifyingKey::from_bytes(&bytes).map_err(|_| Error::Invalid)?;
-        Ok(Self { authority, key })
+    /// `keys` are the Authority's full public keys; each one's signature is
+    /// required.
+    pub fn new(authority: T, keys: PublicKeys) -> Self {
+        Self { authority, keys }
     }
     pub fn verify(&self, request: &Request, response: Signed) -> Result<Snapshot, Error> {
-        if response.signed.len() > 512 * 1024 {
-            return Err(Error::Untrusted);
-        }
-        let signature = hex::decode(response.signature).map_err(|_| Error::Untrusted)?;
-        self.key
-            .verify_strict(
-                response.signed.as_bytes(),
-                &Signature::from_slice(&signature).map_err(|_| Error::Untrusted)?,
-            )
-            .map_err(|_| Error::Untrusted)?;
-        let snapshot: Snapshot =
-            serde_json::from_str(&response.signed).map_err(|_| Error::Untrusted)?;
+        let snapshot: Snapshot = self.keys.verify(&response)?;
         if snapshot.protocol != PROTOCOL
             || snapshot.id != request.id()?
             || snapshot.request_sha256 != request.digest()?
-            || rego::canonical_bytes(&snapshot).map_err(|_| Error::Untrusted)?
-                != response.signed.as_bytes()
             || snapshot.evaluations.len() != request.binding.names.len()
             || snapshot
                 .evaluations

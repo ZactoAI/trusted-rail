@@ -64,8 +64,8 @@ fn a_public_link_rejects_reordered_or_changed_private_commitments() {
     changed.event_sha256 = "bb".repeat(32);
     assert!(changed.verify().is_err());
     let segment = audit::Segment {
-        protocol: 2,
-        authority_key: "aa".repeat(32),
+        protocol: audit::PROTOCOL,
+        authority_key_ids: Default::default(),
         after: 0,
         previous: audit::ZERO.into(),
         links: vec![link.clone(), link],
