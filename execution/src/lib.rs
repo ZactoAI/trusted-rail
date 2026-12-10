@@ -19,7 +19,7 @@ pub use keys::{
     sign, Entry, KeyIds, PublicKeys, Record, Signer, CHECKPOINT_CONTEXT, SEGMENT_CONTEXT,
     SNAPSHOT_CONTEXT,
 };
-pub use launch::LaunchBinding;
+pub use launch::{valid_host, LaunchBinding};
 
 pub const PROTOCOL: u32 = 2;
 pub const WALLET_CAPABILITY: &str = "wallet-sign-v2";
