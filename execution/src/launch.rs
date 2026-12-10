@@ -16,6 +16,30 @@ pub struct LaunchBinding {
     pub protocol: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub required_capabilities: Option<Vec<String>>,
+    /// Hosts of the agent's own platform (its model, its operator's API, its
+    /// channels): the enforcer may pass plain HTTPS to them without asking the
+    /// Authority. Not part of `Binding`, so the Authority never sees it. An
+    /// empty list is the same as none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platform_hosts: Option<Vec<String>>,
+}
+
+/// A lowercase DNS hostname: no scheme, port, wildcard, trailing dot or IP literal.
+pub fn valid_host(host: &str) -> bool {
+    let labels: Vec<_> = host.split('.').collect();
+    !host.is_empty()
+        && host.len() <= 253
+        && labels.iter().all(|l| {
+            !l.is_empty()
+                && l.len() <= 63
+                && !l.starts_with('-')
+                && !l.ends_with('-')
+                && l.bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        })
+        && !labels
+            .last()
+            .is_some_and(|l| l.bytes().all(|b| b.is_ascii_digit()))
 }
 impl LaunchBinding {
     pub fn validate(&self) -> Result<(), Error> {
@@ -32,10 +56,20 @@ impl LaunchBinding {
                 .required_capabilities
                 .as_ref()
                 .is_some_and(|caps| caps.as_slice() != [HTTP_CAPABILITY])
+            || !self.platform_hosts_valid()
         {
             return Err(Error::Invalid);
         }
         Ok(())
+    }
+    /// The platform hosts, none when absent.
+    pub fn platform_hosts(&self) -> &[String] {
+        self.platform_hosts.as_deref().unwrap_or_default()
+    }
+    fn platform_hosts_valid(&self) -> bool {
+        let hosts = self.platform_hosts();
+        let unique: std::collections::BTreeSet<_> = hosts.iter().collect();
+        hosts.len() <= 32 && unique.len() == hosts.len() && hosts.iter().all(|h| valid_host(h))
     }
     pub fn bind(&self, execution: ExecutionIdentity) -> Result<Binding, Error> {
         self.validate()?;

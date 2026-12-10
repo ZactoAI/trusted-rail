@@ -24,6 +24,51 @@ fn launch_defaults_preserve_existing_hashes_but_never_allow_v1_downgrade() {
     assert!(weak.validate().is_err());
 }
 #[test]
+fn platform_hosts_are_checked_and_never_reach_the_authority() {
+    let value = json!({"issuer":"clawup","owner":"owner","agent":"agent","names":["a"],
+        "platform_hosts":["api.clawup.org","routerbase.com"]});
+    let binding: LaunchBinding = serde_json::from_value(value.clone()).unwrap();
+    binding.validate().unwrap();
+    assert_eq!(serde_json::to_value(&binding).unwrap(), value);
+    assert_eq!(
+        binding.platform_hosts(),
+        ["api.clawup.org", "routerbase.com"]
+    );
+    let bound = binding.bind(request().binding.execution).unwrap();
+    assert!(serde_json::to_value(&bound)
+        .unwrap()
+        .get("platform_hosts")
+        .is_none());
+    let mut empty = binding.clone();
+    empty.platform_hosts = Some(vec![]);
+    empty.validate().unwrap();
+    assert!(empty.platform_hosts().is_empty());
+    for bad in [
+        "API.clawup.org",
+        "*.clawup.org",
+        "clawup.org.",
+        "clawup.org:443",
+        "https://clawup.org",
+        "10.0.0.1",
+        "[::1]",
+        "",
+        "a..b",
+        "-a.org",
+        "a_b.org",
+        &format!("{}.org", "a".repeat(64)),
+    ] {
+        let mut weak = binding.clone();
+        weak.platform_hosts = Some(vec![bad.to_string()]);
+        assert!(weak.validate().is_err(), "{bad}");
+    }
+    let mut weak = binding.clone();
+    weak.platform_hosts = Some(vec!["a.org".into(), "a.org".into()]);
+    assert!(weak.validate().is_err());
+    let mut weak = binding;
+    weak.platform_hosts = Some((0..33).map(|i| format!("h{i}.org")).collect());
+    assert!(weak.validate().is_err());
+}
+#[test]
 fn stable_action_id_cannot_hide_changed_payload_or_scope() {
     let original = request();
     original.validate().unwrap();
