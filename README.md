@@ -8,7 +8,7 @@ witness cannot supply a precomputed decision.
 ## Evaluation contract
 
 `RegorusEngine` implements `RuleEngine` and `PolicyProofCodec`, using Regorus
-0.15.0 with a [minimal portability patch](https://github.com/attestx/regorus/pull/1)
+0.15.0 with a [minimal portability patch](https://github.com/ZactoAI/regorus/pull/1)
 and only `no_std` enabled. No extensions are installed. Randomness, time,
 HTTP, UUID and runtime-query builtins are unavailable. CI audits Cargo feature
 unification for both Regorus and serde_json; downstream binaries must run the
@@ -229,5 +229,5 @@ and shim use it for strict startup admission and preflight action decisions;
 preflight receipts are generated asynchronously by the proof network. Build the
 guest as an immutable ELF/manifest artifact for the remote worker image. Runtime
 images are published by Fleet/shim; there is no Rail daemon image. TEE attestation
-verification is a separate proof program. See [shim](https://github.com/attestx/trusted-shim)
+verification is a separate proof program. See [shim](https://github.com/ZactoAI/trusted-shim)
 and [Fleet](https://github.com/ProjectZKM/zkm-fleet) for orchestration.
