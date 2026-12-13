@@ -10,7 +10,7 @@ description = "Durable authorization state for trusted-rail: policies, state roo
 
 [dependencies]
 trusted-rail = { path = ".." }
-trusted-contracts = { git = "https://github.com/ZactoAI/trusted-data-router", rev = "5aa93d4be778cf84714954c6d9f28631524610f7" }
+trusted-contracts = { git = "https://github.com/ZactoAI/trusted-data-router", branch = "main" }
 rusqlite = { version = "0.32", features = ["bundled"] }
 serde = "1"
 serde_json = "1"
