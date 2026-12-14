@@ -1,641 +1,3925 @@
 {
-  "id": "hyperliquid",
-  "category": "exchange",
-  "summary": "Hyperliquid's API on mainnet: perpetuals. An order is typed with its value in USDC, price times size, on the perpetual its asset number names (table perps, from the exchange's meta, whose numbers only ever grow). Several orders in one request, spot assets, builder fees, market trigger orders and TWAPs are refused, as are leverage and margin changes, moving funds out, and account control (agents, builder fees, sub-accounts, multi-sig). Cancels are typed; reads (/info) pass.",
-  "input": "json",
-  "hosts": [
-    "api.hyperliquid.xyz"
-  ],
-  "unmatched": "refuse",
-  "tables": {
-    "perps": {
-      "0": "btc",
-      "1": "eth",
-      "2": "atom",
-      "3": "matic",
-      "4": "dydx",
-      "5": "sol",
-      "6": "avax",
-      "7": "bnb",
-      "8": "ape",
-      "9": "op",
-      "10": "ltc",
-      "11": "arb",
-      "12": "doge",
-      "13": "inj",
-      "14": "sui",
-      "15": "kpepe",
-      "16": "crv",
-      "17": "ldo",
-      "18": "link",
-      "19": "stx",
-      "20": "rndr",
-      "21": "cfx",
-      "22": "ftm",
-      "23": "gmx",
-      "24": "snx",
-      "25": "xrp",
-      "26": "bch",
-      "27": "apt",
-      "28": "aave",
-      "29": "comp",
-      "30": "mkr",
-      "31": "wld",
-      "32": "fxs",
-      "33": "hpos",
-      "34": "rlb",
-      "35": "unibot",
-      "36": "ygg",
-      "37": "trx",
-      "38": "kshib",
-      "39": "uni",
-      "40": "sei",
-      "41": "rune",
-      "42": "ox",
-      "43": "friend",
-      "44": "shia",
-      "45": "cyber",
-      "46": "zro",
-      "47": "blz",
-      "48": "dot",
-      "49": "banana",
-      "50": "trb",
-      "51": "ftt",
-      "52": "loom",
-      "53": "ogn",
-      "54": "rdnt",
-      "55": "ark",
-      "56": "bnt",
-      "57": "canto",
-      "58": "req",
-      "59": "bigtime",
-      "60": "kas",
-      "61": "orbs",
-      "62": "blur",
-      "63": "tia",
-      "64": "bsv",
-      "65": "ada",
-      "66": "ton",
-      "67": "mina",
-      "68": "polyx",
-      "69": "gas",
-      "70": "pendle",
-      "71": "stg",
-      "72": "fet",
-      "73": "strax",
-      "74": "near",
-      "75": "meme",
-      "76": "ordi",
-      "77": "badger",
-      "78": "neo",
-      "79": "zen",
-      "80": "fil",
-      "81": "pyth",
-      "82": "sushi",
-      "83": "ilv",
-      "84": "imx",
-      "85": "kbonk",
-      "86": "gmt",
-      "87": "super",
-      "88": "ustc",
-      "89": "nfti",
-      "90": "jup",
-      "91": "klunc",
-      "92": "rsr",
-      "93": "gala",
-      "94": "jto",
-      "95": "ntrn",
-      "96": "ace",
-      "97": "mav",
-      "98": "wif",
-      "99": "cake",
-      "100": "people",
-      "101": "ens",
-      "102": "etc",
-      "103": "xai",
-      "104": "manta",
-      "105": "uma",
-      "106": "ondo",
-      "107": "alt",
-      "108": "zeta",
-      "109": "dym",
-      "110": "mavia",
-      "111": "w",
-      "112": "pandora",
-      "113": "strk",
-      "114": "pixel",
-      "115": "ai",
-      "116": "tao",
-      "117": "ar",
-      "118": "myro",
-      "119": "kfloki",
-      "120": "bome",
-      "121": "ethfi",
-      "122": "ena",
-      "123": "mnt",
-      "124": "tnsr",
-      "125": "saga",
-      "126": "merl",
-      "127": "hbar",
-      "128": "popcat",
-      "129": "omni",
-      "130": "eigen",
-      "131": "rez",
-      "132": "not",
-      "133": "turbo",
-      "134": "brett",
-      "135": "io",
-      "136": "zk",
-      "137": "blast",
-      "138": "lista",
-      "139": "mew",
-      "140": "render",
-      "141": "kdogs",
-      "142": "pol",
-      "143": "cati",
-      "144": "celo",
-      "145": "hmstr",
-      "146": "scr",
-      "147": "neiroeth",
-      "148": "kneiro",
-      "149": "goat",
-      "150": "moodeng",
-      "151": "grass",
-      "152": "purr",
-      "153": "pnut",
-      "154": "xlm",
-      "155": "chillguy",
-      "156": "sand",
-      "157": "iota",
-      "158": "algo",
-      "159": "hype",
-      "160": "me",
-      "161": "move",
-      "162": "virtual",
-      "163": "pengu",
-      "164": "usual",
-      "165": "fartcoin",
-      "166": "ai16z",
-      "167": "aixbt",
-      "168": "zerebro",
-      "169": "bio",
-      "170": "griffain",
-      "171": "spx",
-      "172": "s",
-      "173": "morpho",
-      "174": "trump",
-      "175": "melania",
-      "176": "anime",
-      "177": "vine",
-      "178": "vvv",
-      "179": "jelly",
-      "180": "bera",
-      "181": "tst",
-      "182": "layer",
-      "183": "ip",
-      "184": "om",
-      "185": "kaito",
-      "186": "nil",
-      "187": "paxg",
-      "188": "prompt",
-      "189": "baby",
-      "190": "wct",
-      "191": "hyper",
-      "192": "zora",
-      "193": "init",
-      "194": "dood",
-      "195": "launchcoin",
-      "196": "nxpc",
-      "197": "soph",
-      "198": "resolv",
-      "199": "syrup",
-      "200": "pump",
-      "201": "prove",
-      "202": "yzy",
-      "203": "xpl",
-      "204": "wlfi",
-      "205": "linea",
-      "206": "sky",
-      "207": "aster",
-      "208": "avnt",
-      "209": "stbl",
-      "210": "0g",
-      "211": "hemi",
-      "212": "apex",
-      "213": "2z",
-      "214": "zec",
-      "215": "mon",
-      "216": "met",
-      "217": "mega",
-      "218": "cc",
-      "219": "icp",
-      "220": "aero",
-      "221": "stable",
-      "222": "fogo",
-      "223": "lit",
-      "224": "xmr",
-      "225": "axs",
-      "226": "dash",
-      "227": "skr",
-      "228": "aztec",
-      "229": "chip",
-      "230": "gram",
-      "231": "cashcat",
-      "232": "pons",
-      "233": "useless",
-      "234": "xten"
-    }
+ "id": "hyperliquid",
+ "category": "exchange",
+ "summary": "Hyperliquid's API on mainnet. Every action an account sends is typed. Orders (one, a batch decided as one action, a modify) are order.place, valued at price times size in the quote currency of the asset its number names (table assets: perpetuals, spot pairs and builder dexes' perpetuals, from the exchange's meta, whose numbers only ever grow); cancels are order.cancel; leverage and isolated margin are position.leverage and position.margin; money sent to another address is token.transfer on chain hyperliquid; money moved within the account is funds.move; anything else is account.change, its kind the action's type. A TWAP is refused: it states no price. Reads (/info) pass. Generated by scripts/hyperliquid_adapters.py.",
+ "input": "json",
+ "hosts": [
+  "api.hyperliquid.xyz"
+ ],
+ "unmatched": "refuse",
+ "tables": {
+  "assets": {
+   "0": "btc",
+   "1": "eth",
+   "2": "atom",
+   "3": "matic",
+   "4": "dydx",
+   "5": "sol",
+   "6": "avax",
+   "7": "bnb",
+   "8": "ape",
+   "9": "op",
+   "10": "ltc",
+   "11": "arb",
+   "12": "doge",
+   "13": "inj",
+   "14": "sui",
+   "15": "kpepe",
+   "16": "crv",
+   "17": "ldo",
+   "18": "link",
+   "19": "stx",
+   "20": "rndr",
+   "21": "cfx",
+   "22": "ftm",
+   "23": "gmx",
+   "24": "snx",
+   "25": "xrp",
+   "26": "bch",
+   "27": "apt",
+   "28": "aave",
+   "29": "comp",
+   "30": "mkr",
+   "31": "wld",
+   "32": "fxs",
+   "33": "hpos",
+   "34": "rlb",
+   "35": "unibot",
+   "36": "ygg",
+   "37": "trx",
+   "38": "kshib",
+   "39": "uni",
+   "40": "sei",
+   "41": "rune",
+   "42": "ox",
+   "43": "friend",
+   "44": "shia",
+   "45": "cyber",
+   "46": "zro",
+   "47": "blz",
+   "48": "dot",
+   "49": "banana",
+   "50": "trb",
+   "51": "ftt",
+   "52": "loom",
+   "53": "ogn",
+   "54": "rdnt",
+   "55": "ark",
+   "56": "bnt",
+   "57": "canto",
+   "58": "req",
+   "59": "bigtime",
+   "60": "kas",
+   "61": "orbs",
+   "62": "blur",
+   "63": "tia",
+   "64": "bsv",
+   "65": "ada",
+   "66": "ton",
+   "67": "mina",
+   "68": "polyx",
+   "69": "gas",
+   "70": "pendle",
+   "71": "stg",
+   "72": "fet",
+   "73": "strax",
+   "74": "near",
+   "75": "meme",
+   "76": "ordi",
+   "77": "badger",
+   "78": "neo",
+   "79": "zen",
+   "80": "fil",
+   "81": "pyth",
+   "82": "sushi",
+   "83": "ilv",
+   "84": "imx",
+   "85": "kbonk",
+   "86": "gmt",
+   "87": "super",
+   "88": "ustc",
+   "89": "nfti",
+   "90": "jup",
+   "91": "klunc",
+   "92": "rsr",
+   "93": "gala",
+   "94": "jto",
+   "95": "ntrn",
+   "96": "ace",
+   "97": "mav",
+   "98": "wif",
+   "99": "cake",
+   "100": "people",
+   "101": "ens",
+   "102": "etc",
+   "103": "xai",
+   "104": "manta",
+   "105": "uma",
+   "106": "ondo",
+   "107": "alt",
+   "108": "zeta",
+   "109": "dym",
+   "110": "mavia",
+   "111": "w",
+   "112": "pandora",
+   "113": "strk",
+   "114": "pixel",
+   "115": "ai",
+   "116": "tao",
+   "117": "ar",
+   "118": "myro",
+   "119": "kfloki",
+   "120": "bome",
+   "121": "ethfi",
+   "122": "ena",
+   "123": "mnt",
+   "124": "tnsr",
+   "125": "saga",
+   "126": "merl",
+   "127": "hbar",
+   "128": "popcat",
+   "129": "omni",
+   "130": "eigen",
+   "131": "rez",
+   "132": "not",
+   "133": "turbo",
+   "134": "brett",
+   "135": "io",
+   "136": "zk",
+   "137": "blast",
+   "138": "lista",
+   "139": "mew",
+   "140": "render",
+   "141": "kdogs",
+   "142": "pol",
+   "143": "cati",
+   "144": "celo",
+   "145": "hmstr",
+   "146": "scr",
+   "147": "neiroeth",
+   "148": "kneiro",
+   "149": "goat",
+   "150": "moodeng",
+   "151": "grass",
+   "152": "purr",
+   "153": "pnut",
+   "154": "xlm",
+   "155": "chillguy",
+   "156": "sand",
+   "157": "iota",
+   "158": "algo",
+   "159": "hype",
+   "160": "me",
+   "161": "move",
+   "162": "virtual",
+   "163": "pengu",
+   "164": "usual",
+   "165": "fartcoin",
+   "166": "ai16z",
+   "167": "aixbt",
+   "168": "zerebro",
+   "169": "bio",
+   "170": "griffain",
+   "171": "spx",
+   "172": "s",
+   "173": "morpho",
+   "174": "trump",
+   "175": "melania",
+   "176": "anime",
+   "177": "vine",
+   "178": "vvv",
+   "179": "jelly",
+   "180": "bera",
+   "181": "tst",
+   "182": "layer",
+   "183": "ip",
+   "184": "om",
+   "185": "kaito",
+   "186": "nil",
+   "187": "paxg",
+   "188": "prompt",
+   "189": "baby",
+   "190": "wct",
+   "191": "hyper",
+   "192": "zora",
+   "193": "init",
+   "194": "dood",
+   "195": "launchcoin",
+   "196": "nxpc",
+   "197": "soph",
+   "198": "resolv",
+   "199": "syrup",
+   "200": "pump",
+   "201": "prove",
+   "202": "yzy",
+   "203": "xpl",
+   "204": "wlfi",
+   "205": "linea",
+   "206": "sky",
+   "207": "aster",
+   "208": "avnt",
+   "209": "stbl",
+   "210": "0g",
+   "211": "hemi",
+   "212": "apex",
+   "213": "2z",
+   "214": "zec",
+   "215": "mon",
+   "216": "met",
+   "217": "mega",
+   "218": "cc",
+   "219": "icp",
+   "220": "aero",
+   "221": "stable",
+   "222": "fogo",
+   "223": "lit",
+   "224": "xmr",
+   "225": "axs",
+   "226": "dash",
+   "227": "skr",
+   "228": "aztec",
+   "229": "chip",
+   "230": "gram",
+   "231": "cashcat",
+   "232": "pons",
+   "233": "useless",
+   "234": "xten",
+   "10000": "purr/usdc",
+   "10001": "hfun/usdc",
+   "10002": "lick/usdc",
+   "10003": "manlet/usdc",
+   "10004": "jeff/usdc",
+   "10005": "six/usdc",
+   "10006": "wagmi/usdc",
+   "10007": "cappy/usdc",
+   "10008": "points/usdc",
+   "10009": "trump/usdc",
+   "10010": "gmeow/usdc",
+   "10011": "pepe/usdc",
+   "10012": "xulian/usdc",
+   "10013": "rug/usdc",
+   "10014": "iliens/usdc",
+   "10015": "fucky/usdc",
+   "10016": "cz/usdc",
+   "10017": "bags/usdc",
+   "10018": "ansem/usdc",
+   "10019": "tate/usdc",
+   "10020": "pump/usdc",
+   "10021": "kobe/usdc",
+   "10022": "happy/usdc",
+   "10023": "schizo/usdc",
+   "10024": "sell/usdc",
+   "10025": "bigben/usdc",
+   "10026": "catnip/usdc",
+   "10027": "hboost/usdc",
+   "10028": "sucky/usdc",
+   "10029": "gup/usdc",
+   "10030": "farmed/usdc",
+   "10031": "gpt/usdc",
+   "10032": "purrps/usdc",
+   "10033": "bid/usdc",
+   "10034": "hodl/usdc",
+   "10035": "vegas/usdc",
+   "10036": "asi/usdc",
+   "10037": "vapor/usdc",
+   "10038": "panda/usdc",
+   "10039": "pill/usdc",
+   "10040": "adhd/usdc",
+   "10041": "fun/usdc",
+   "10042": "lady/usdc",
+   "10043": "mog/usdc",
+   "10044": "hpepe/usdc",
+   "10045": "jeet/usdc",
+   "10046": "drop/usdc",
+   "10047": "mbappe/usdc",
+   "10048": "test/usdc",
+   "10049": "rage/usdc",
+   "10050": "frac/usdc",
+   "10051": "atehun/usdc",
+   "10052": "cozy/usdc",
+   "10053": "ari/usdc",
+   "10054": "wash/usdc",
+   "10055": "ant/usdc",
+   "10056": "nft/usdc",
+   "10057": "rich/usdc",
+   "10058": "lora/usdc",
+   "10059": "catbal/usdc",
+   "10060": "tjif/usdc",
+   "10061": "guess/usdc",
+   "10062": "maxi/usdc",
+   "10063": "nmtd/usdc",
+   "10064": "hpump/usdc",
+   "10065": "pigeon/usdc",
+   "10066": "rise/usdc",
+   "10067": "cindy/usdc",
+   "10068": "china/usdc",
+   "10069": "stack/usdc",
+   "10070": "fried/usdc",
+   "10072": "nocex/usdc",
+   "10073": "rank/usdc",
+   "10074": "omnix/usdc",
+   "10075": "rip/usdc",
+   "10076": "g/usdc",
+   "10077": "bozo/usdc",
+   "10078": "sph/usdc",
+   "10079": "shoe/usdc",
+   "10080": "monad/usdc",
+   "10081": "hope/usdc",
+   "10082": "bussy/usdc",
+   "10083": "fatcat/usdc",
+   "10084": "shrek/usdc",
+   "10085": "pip/usdc",
+   "10086": "lqna/usdc",
+   "10087": "nasdaq/usdc",
+   "10088": "yeeti/usdc",
+   "10089": "sylvi/usdc",
+   "10090": "feit/usdc",
+   "10091": "frudo/usdc",
+   "10092": "vizn/usdc",
+   "10093": "strict/usdc",
+   "10094": "autist/usdc",
+   "10095": "maga/usdc",
+   "10096": "hgod/usdc",
+   "10097": "liquid/usdc",
+   "10099": "earth/usdc",
+   "10100": "up/usdc",
+   "10101": "niggo/usdc",
+   "10102": "hop/usdc",
+   "10103": "lucky/usdc",
+   "10104": "cope/usdc",
+   "10105": "hpyh/usdc",
+   "10106": "yap/usdc",
+   "10107": "hype/usdc",
+   "10108": "chef/usdc",
+   "10109": "wow/usdc",
+   "10110": "steel/usdc",
+   "10111": "retard/usdc",
+   "10112": "meow/usdc",
+   "10113": "neiro/usdc",
+   "10114": "pear/usdc",
+   "10115": "hold/usdc",
+   "10116": "munch/usdc",
+   "10117": "bera/usdc",
+   "10118": "genesy/usdc",
+   "10119": "bubz/usdc",
+   "10120": "pickl/usdc",
+   "10121": "sheep/usdc",
+   "10122": "launch/usdc",
+   "10123": "farm/usdc",
+   "10124": "flask/usdc",
+   "10125": "vault/usdc",
+   "10126": "cat/usdc",
+   "10127": "hyena/usdc",
+   "10128": "depin/usdc",
+   "10129": "mon/usdc",
+   "10130": "beats/usdc",
+   "10131": "ora/usdc",
+   "10132": "liqd/usdc",
+   "10133": "h/usdc",
+   "10134": "star/usdc",
+   "10135": "sent/usdc",
+   "10136": "solv/usdc",
+   "10137": "fly/usdc",
+   "10138": "time/usdc",
+   "10139": "sovrn/usdc",
+   "10140": "hwtr/usdc",
+   "10141": "god/usdc",
+   "10142": "ubtc/usdc",
+   "10143": "head/usdc",
+   "10144": "neko/usdc",
+   "10145": "vortx/usdc",
+   "10146": "defin/usdc",
+   "10147": "jpeg/usdc",
+   "10148": "whypi/usdc",
+   "10150": "usde/usdc",
+   "10151": "ueth/usdc",
+   "10152": "usdxl/usdc",
+   "10153": "feusd/usdc",
+   "10155": "quant/usdc",
+   "10156": "usol/usdc",
+   "10157": "rat/usdc",
+   "10158": "tilt/usdc",
+   "10159": "trend/usdc",
+   "10160": "buddy/usdc",
+   "10161": "prfi/usdc",
+   "10162": "ufart/usdc",
+   "10163": "fund/usdc",
+   "10164": "diablo/usdc",
+   "10165": "penis/usdc",
+   "10166": "usdt0/usdc",
+   "10170": "peg/usdc",
+   "10171": "ush/usdc",
+   "10172": "cook/usdc",
+   "10173": "rub/usdc",
+   "10174": "anon/usdc",
+   "10175": "frct/usdc",
+   "10176": "perp/usdc",
+   "10177": "purro/usdc",
+   "10178": "usr/usdc",
+   "10179": "otti/usdc",
+   "10180": "usdhl/usdc",
+   "10182": "xaut0/usdc",
+   "10183": "horsy/usdc",
+   "10184": "hpengu/usdc",
+   "10185": "island/usdc",
+   "10187": "licko/usdc",
+   "10188": "upump/usdc",
+   "10189": "uspyx/usdc",
+   "10190": "stloop/usdc",
+   "10191": "trade/usdc",
+   "10192": "anz/usdc",
+   "10193": "uuuspx/usdc",
+   "10194": "ubonk/usdc",
+   "10195": "latina/usdc",
+   "10196": "apu/usdc",
+   "10198": "would/usdc",
+   "10199": "ex/usdc",
+   "10200": "umog/usdc",
+   "10201": "hrekt/usdc",
+   "10202": "kitty/usdc",
+   "10203": "dbln/usdc",
+   "10204": "vsn/usdc",
+   "10205": "thbill/usdc",
+   "10206": "uena/usdc",
+   "10207": "hype/usdt0",
+   "10208": "lthree/usdc",
+   "10209": "xaut0/usdt0",
+   "10210": "uxpl/usdc",
+   "10211": "bayc/usdc",
+   "10212": "link0/usdt0",
+   "10213": "link0/usdc",
+   "10214": "wmnt/usdc",
+   "10215": "slay/usdc",
+   "10216": "rei/usdc",
+   "10217": "rzr/usdc",
+   "10218": "rex/usdc",
+   "10219": "bridge/usdc",
+   "10223": "pup/usdc",
+   "10224": "uwld/usdc",
+   "10225": "flr/usdc",
+   "10226": "avax0/usdc",
+   "10227": "aave0/usdc",
+   "10228": "udz/usdc",
+   "10230": "usdh/usdc",
+   "10231": "uphl/usdc",
+   "10232": "hype/usdh",
+   "10233": "uxpl/usdh",
+   "10234": "ubtc/usdh",
+   "10235": "ueth/usdh",
+   "10236": "kei/usdc",
+   "10237": "war/usdc",
+   "10238": "xion/usdc",
+   "10240": "kitten/usdc",
+   "10241": "hwave/usdc",
+   "10242": "swap/usdc",
+   "10243": "umon/usdc",
+   "10244": "usdxl/usdt0",
+   "10245": "nbt/usdc",
+   "10246": "izec/usdc",
+   "10247": "fi/usdc",
+   "10248": "bzec/usdc",
+   "10249": "risk/usdc",
+   "10250": "khype/usdh",
+   "10251": "mmove/usdc",
+   "10252": "axl/usdh",
+   "10253": "cream/usdc",
+   "10254": "kntq/usdh",
+   "10255": "hype/usde",
+   "10256": "seda/usdc",
+   "10257": "umega/usdc",
+   "10258": "stable/usdc",
+   "10259": "cash/usdc",
+   "10260": "xmr1/usdc",
+   "10261": "har/usdc",
+   "10263": "crcl/usdc",
+   "10264": "tsla/usdc",
+   "10265": "slv/usdc",
+   "10266": "googl/usdc",
+   "10267": "fxrp/usdc",
+   "10268": "aapl/usdc",
+   "10269": "bnb1/usdc",
+   "10270": "soon/usdc",
+   "10271": "hood/usdc",
+   "10272": "uzec/usdc",
+   "10273": "rubt/usdt0",
+   "10274": "nyan/usdc",
+   "10275": "fxrp/usdh",
+   "10276": "gld/usdc",
+   "10277": "bnb0/usdc",
+   "10278": "hmt/usdc",
+   "10279": "spy/usdc",
+   "10280": "amzn/usdc",
+   "10281": "wwb/usdc",
+   "10282": "wowbit/usdc",
+   "10283": "cfx0/usdh",
+   "10284": "qone/usdc",
+   "10285": "aztec/usdc",
+   "10286": "hsei/usdc",
+   "10287": "meta/usdc",
+   "10288": "qqq/usdc",
+   "10289": "msft/usdc",
+   "10290": "uvirt/usdc",
+   "10292": "zama/usdc",
+   "10293": "hip/usdc",
+   "10294": "hpl/usdh",
+   "10295": "sign/usdc",
+   "10296": "lmts/usdc",
+   "10297": "sthype/usdh",
+   "10298": "brla/usdc",
+   "10299": "ram/usdc",
+   "10300": "dime/usdc",
+   "10301": "river/usdc",
+   "10302": "usduc/usdc",
+   "10303": "tao1/usdc",
+   "10304": "lama/usdc",
+   "10305": "based/usdc",
+   "10306": "uavax/usdc",
+   "10307": "htao/usdc",
+   "10308": "qqqm/usdc",
+   "10309": "trx1/usdc",
+   "10310": "kite/usdc",
+   "10331": "orcl/usdc",
+   "10332": "avgo/usdc",
+   "10333": "mu/usdc",
+   "10334": "kntq/usdc",
+   "10335": "hpl/usdc",
+   "10336": "khype/usdc",
+   "10367": "wars/usdc",
+   "10370": "cfx0/usdc",
+   "10465": "spcxd/usdc",
+   "10496": "onear/usdc",
+   "10497": "mgw/usdc",
+   "10590": "spcx/usdc",
+   "10591": "max/usdc",
+   "10698": "hnil/usdc",
+   "10699": "uansem/usdc",
+   "10700": "drv/usdc",
+   "10701": "wbrl/usdc",
+   "10702": "nvdax/usdc",
+   "10703": "spyx/usdc",
+   "10704": "qqqx/usdc",
+   "10705": "skhyx/usdc",
+   "10706": "mux/usdc",
+   "10707": "flock/usdc",
+   "10708": "fxmr/usdc",
+   "10709": "sndkx/usdc",
+   "10710": "spcxx/usdc",
+   "10711": "aiw3/usdc",
+   "10712": "tslax/usdc",
+   "10713": "aaplx/usdc",
+   "10714": "crclx/usdc",
+   "10715": "xaum/usdc",
+   "10716": "rain/usdc",
+   "10719": "tread/usdc",
+   "10720": "syn/usdc",
+   "10867": "zec1/usdc",
+   "10868": "nav/usdc",
+   "11059": "tbc/usdc",
+   "11060": "lsk/usdc",
+   "11117": "byqys/usdc",
+   "11118": "pair/usdc",
+   "11119": "eqqqq/usdc",
+   "11120": "eqspy/usdc",
+   "11121": "lzcc/usdc",
+   "11154": "sl/usdc",
+   "11155": "eqnvda/usdc",
+   "11156": "eqtsla/usdc",
+   "11157": "eqaapl/usdc",
+   "11158": "eqgoog/usdc",
+   "11159": "eqmeta/usdc",
+   "11160": "eqmsft/usdc",
+   "11161": "eqamzn/usdc",
+   "11162": "eqmu/usdc",
+   "11163": "eqspcx/usdc",
+   "11186": "one/usdc",
+   "11187": "hybr/usdc",
+   "11188": "qtc/usdc",
+   "11189": "xmr2/usdc",
+   "11190": "eqant/usdc",
+   "11191": "xmrn/usdc",
+   "11192": "antx/usdc",
+   "11193": "hxmr/usdc",
+   "11194": "montra/usdc",
+   "11195": "xbtc/usdc",
+   "11196": "diam/usdc",
+   "11197": "cigar/usdc",
+   "11198": "eaccat/usdc",
+   "11199": "backkk/usdc",
+   "110000": "xyz:xyz100",
+   "110001": "xyz:tsla",
+   "110002": "xyz:nvda",
+   "110003": "xyz:gold",
+   "110004": "xyz:hood",
+   "110005": "xyz:intc",
+   "110006": "xyz:pltr",
+   "110007": "xyz:coin",
+   "110008": "xyz:meta",
+   "110009": "xyz:aapl",
+   "110010": "xyz:msft",
+   "110011": "xyz:orcl",
+   "110012": "xyz:googl",
+   "110013": "xyz:amzn",
+   "110014": "xyz:amd",
+   "110015": "xyz:mu",
+   "110016": "xyz:sndk",
+   "110017": "xyz:mstr",
+   "110018": "xyz:crcl",
+   "110019": "xyz:nflx",
+   "110020": "xyz:cost",
+   "110021": "xyz:lly",
+   "110022": "xyz:skhx",
+   "110023": "xyz:tsm",
+   "110024": "xyz:jpy",
+   "110025": "xyz:eur",
+   "110026": "xyz:silver",
+   "110027": "xyz:rivn",
+   "110028": "xyz:baba",
+   "110029": "xyz:cl",
+   "110030": "xyz:copper",
+   "110031": "xyz:natgas",
+   "110032": "xyz:uranium",
+   "110033": "xyz:aluminium",
+   "110034": "xyz:smsn",
+   "110035": "xyz:platinum",
+   "110036": "xyz:usar",
+   "110037": "xyz:crwv",
+   "110038": "xyz:urnm",
+   "110039": "xyz:palladium",
+   "110040": "xyz:dxy",
+   "110041": "xyz:gme",
+   "110042": "xyz:kr200",
+   "110043": "xyz:softbank",
+   "110044": "xyz:jp225",
+   "110045": "xyz:hyundai",
+   "110046": "xyz:kioxia",
+   "110047": "xyz:ewy",
+   "110048": "xyz:ewj",
+   "110049": "xyz:brentoil",
+   "110050": "xyz:vix",
+   "110051": "xyz:hims",
+   "110052": "xyz:sp500",
+   "110053": "xyz:dkng",
+   "110054": "xyz:lite",
+   "110055": "xyz:corn",
+   "110056": "xyz:xle",
+   "110057": "xyz:wheat",
+   "110058": "xyz:ttf",
+   "110059": "xyz:bx",
+   "110060": "xyz:purrdat",
+   "110061": "xyz:mrvl",
+   "110062": "xyz:rklb",
+   "110063": "xyz:bird",
+   "110064": "xyz:vol",
+   "110065": "xyz:dram",
+   "110066": "xyz:cbrs",
+   "110067": "xyz:ewz",
+   "110068": "xyz:krw",
+   "110069": "xyz:zm",
+   "110070": "xyz:ebay",
+   "110071": "xyz:h100",
+   "110072": "xyz:nifty",
+   "110073": "xyz:arm",
+   "110074": "xyz:ewt",
+   "110075": "xyz:gbp",
+   "110076": "xyz:spcx",
+   "110077": "xyz:ibov",
+   "110078": "xyz:asml",
+   "110079": "xyz:minimax",
+   "110080": "xyz:bb",
+   "110081": "xyz:qnt",
+   "110082": "xyz:dell",
+   "110083": "xyz:ibm",
+   "110084": "xyz:avgo",
+   "110085": "xyz:now",
+   "110086": "xyz:nbis",
+   "110087": "xyz:wdc",
+   "110088": "xyz:nok",
+   "110089": "xyz:smh",
+   "110090": "xyz:be",
+   "110091": "xyz:zhipu",
+   "110092": "xyz:qcom",
+   "110093": "xyz:strc",
+   "110094": "xyz:bot",
+   "110095": "xyz:amat",
+   "110096": "xyz:ibiden",
+   "110097": "xyz:gigadev",
+   "110098": "xyz:shaz",
+   "110099": "xyz:skhy",
+   "110100": "xyz:kstr",
+   "110101": "xyz:cxmt",
+   "110102": "xyz:gev",
+   "110103": "xyz:koru",
+   "110104": "xyz:unitree",
+   "110105": "xyz:lyte",
+   "110106": "xyz:ncld",
+   "110107": "xyz:soxl",
+   "110108": "xyz:mags",
+   "110109": "xyz:iren",
+   "110110": "xyz:net",
+   "110111": "xyz:crwd",
+   "110112": "xyz:rddt",
+   "110113": "xyz:aaoi",
+   "110114": "xyz:mrna",
+   "110115": "xyz:xbi",
+   "110116": "xyz:shein",
+   "110117": "xyz:ymtc",
+   "110118": "xyz:bmnr",
+   "110119": "xyz:snxx",
+   "110120": "xyz:cvx",
+   "110121": "xyz:tlt",
+   "110122": "xyz:ho",
+   "110123": "xyz:oura",
+   "110124": "xyz:lrcx",
+   "110125": "xyz:umc",
+   "110126": "xyz:cambricon",
+   "110127": "xyz:twst",
+   "110128": "xyz:glw",
+   "110129": "xyz:acn",
+   "110130": "xyz:innolight",
+   "110131": "xyz:amec",
+   "110132": "xyz:catl",
+   "110133": "xyz:reliance",
+   "110134": "xyz:jio",
+   "110135": "xyz:snap",
+   "110136": "xyz:ttwo",
+   "110137": "xyz:muu",
+   "110138": "xyz:ant",
+   "110139": "xyz:nu",
+   "110140": "xyz:ice",
+   "110141": "xyz:meli",
+   "110142": "xyz:stx",
+   "110143": "xyz:panw",
+   "110144": "xyz:tencent",
+   "110145": "xyz:snow",
+   "110146": "xyz:smci",
+   "110147": "xyz:soxs",
+   "110148": "xyz:tqqq",
+   "110149": "xyz:rblx",
+   "110150": "xyz:wulf",
+   "110151": "xyz:cohr",
+   "110152": "xyz:app",
+   "110153": "xyz:advantest",
+   "110154": "xyz:deepseek",
+   "110155": "xyz:kre",
+   "120000": "flx:tsla",
+   "120001": "flx:nvda",
+   "120002": "flx:crcl",
+   "120003": "flx:coin",
+   "120004": "flx:xmr",
+   "120005": "flx:gold",
+   "120006": "flx:silver",
+   "120007": "flx:oil",
+   "120008": "flx:gas",
+   "120009": "flx:btc",
+   "120010": "flx:copper",
+   "120011": "flx:palladium",
+   "120012": "flx:platinum",
+   "120013": "flx:usde",
+   "120014": "flx:usa500",
+   "120015": "flx:usa100",
+   "130000": "vntl:spacex",
+   "130001": "vntl:openai",
+   "130002": "vntl:anthropic",
+   "130003": "vntl:mag7",
+   "130004": "vntl:semis",
+   "130005": "vntl:robot",
+   "130006": "vntl:infotech",
+   "130007": "vntl:nuclear",
+   "130008": "vntl:defense",
+   "130009": "vntl:energy",
+   "130010": "vntl:biotech",
+   "130011": "vntl:goldjm",
+   "130012": "vntl:silverjm",
+   "130013": "vntl:wheat",
+   "130014": "vntl:soy",
+   "140000": "hyna:btc",
+   "140001": "hyna:eth",
+   "140002": "hyna:hype",
+   "140003": "hyna:sol",
+   "140004": "hyna:lit",
+   "140005": "hyna:zec",
+   "140006": "hyna:xrp",
+   "140007": "hyna:lighter",
+   "140008": "hyna:bnb",
+   "140009": "hyna:doge",
+   "140010": "hyna:sui",
+   "140011": "hyna:pump",
+   "140012": "hyna:fartcoin",
+   "140013": "hyna:ena",
+   "140014": "hyna:xmr",
+   "140015": "hyna:ltc",
+   "140016": "hyna:link",
+   "140017": "hyna:xpl",
+   "140018": "hyna:ip",
+   "140019": "hyna:bch",
+   "140020": "hyna:ada",
+   "140021": "hyna:1000pepe",
+   "140022": "hyna:silver",
+   "140023": "hyna:gold",
+   "140024": "hyna:based",
+   "150000": "km:us500",
+   "150001": "km:baba",
+   "150002": "km:eur",
+   "150003": "km:usbond",
+   "150004": "km:small2000",
+   "150005": "km:ustech",
+   "150006": "km:usenergy",
+   "150007": "km:usoil",
+   "150008": "km:tsla",
+   "150009": "km:silver",
+   "150010": "km:gold",
+   "150011": "km:aapl",
+   "150012": "km:googl",
+   "150013": "km:semi",
+   "150014": "km:gldmine",
+   "150015": "km:nvda",
+   "150016": "km:tencent",
+   "150017": "km:jpn225",
+   "150018": "km:mu",
+   "150019": "km:pltr",
+   "150020": "km:xiaomi",
+   "150021": "km:bmnr",
+   "150022": "km:rtx",
+   "160000": "abcd:usa500",
+   "170000": "cash:usa500",
+   "170001": "cash:tsla",
+   "170002": "cash:nvda",
+   "170003": "cash:hood",
+   "170004": "cash:googl",
+   "170005": "cash:intc",
+   "170006": "cash:amzn",
+   "170007": "cash:msft",
+   "170008": "cash:meta",
+   "170009": "cash:gold",
+   "170010": "cash:silver",
+   "170011": "cash:ewy",
+   "170012": "cash:wti",
+   "170013": "cash:btc",
+   "170014": "cash:kweb",
+   "170015": "cash:eth",
+   "170016": "cash:car",
+   "180000": "para:total2",
+   "180001": "para:others",
+   "180002": "para:btcd",
+   "180003": "para:h100",
+   "180004": "para:avgo",
+   "180005": "para:cohr",
+   "180006": "para:glw",
+   "180007": "para:crdo",
+   "180008": "para:lrcx",
+   "180009": "para:net",
+   "180010": "para:stx",
+   "180011": "para:iren",
+   "180012": "para:vst",
+   "180013": "para:ter",
+   "180014": "para:aaoi",
+   "180015": "para:10y",
+   "180016": "para:cien",
+   "180017": "para:naver",
+   "180018": "para:rddt",
+   "180019": "para:unitree",
+   "180020": "para:crwd",
+   "180021": "para:tencent",
+   "180022": "para:cambricon",
+   "180023": "para:meli",
+   "180024": "para:smci",
+   "180025": "para:ansem",
+   "180026": "para:innolight",
+   "180027": "para:30y",
+   "180028": "para:2y",
+   "180029": "para:igv",
+   "180030": "para:sofi",
+   "180031": "para:anth",
+   "180032": "para:ttwo",
+   "180033": "para:cifr",
+   "180034": "para:tread",
+   "180035": "para:drv",
+   "180036": "para:gdx",
+   "180037": "para:smh",
+   "180038": "para:paper",
+   "180039": "para:hype2",
+   "180040": "para:var",
+   "190000": "mkts:us500",
+   "190001": "mkts:baba",
+   "190002": "mkts:eur",
+   "190003": "mkts:usbond",
+   "190004": "mkts:small2000",
+   "190005": "mkts:ustech",
+   "190006": "mkts:usenergy",
+   "190007": "mkts:usoil",
+   "190008": "mkts:tsla",
+   "190009": "mkts:silver",
+   "190010": "mkts:gold",
+   "190011": "mkts:aapl",
+   "190012": "mkts:googl",
+   "190013": "mkts:semi",
+   "190014": "mkts:gldmine",
+   "190015": "mkts:nvda",
+   "190016": "mkts:tencent",
+   "190017": "mkts:jpn225",
+   "190018": "mkts:mu",
+   "190019": "mkts:pltr",
+   "190020": "mkts:xiaomi",
+   "190021": "mkts:bmnr",
+   "190022": "mkts:rtx",
+   "190023": "mkts:bviv",
+   "200000": "io:oai",
+   "200001": "io:anth",
+   "200002": "io:sndk",
+   "200003": "io:ionq",
+   "200004": "io:nbis",
+   "200005": "io:ewy",
+   "200006": "io:gpro",
+   "200007": "io:sbe",
+   "200008": "io:tcnt",
+   "200009": "io:dram",
+   "200010": "io:prl",
+   "200011": "io:xiaomi",
+   "200012": "io:h100",
+   "200013": "io:moonshot",
+   "200014": "io:nvda",
+   "200015": "io:skhx",
+   "200016": "io:aapl",
+   "200017": "io:crcl",
+   "200018": "io:googl",
+   "200019": "io:mu",
+   "200020": "io:meta",
+   "200021": "io:intc",
+   "200022": "io:nvdl",
+   "200023": "io:amd",
+   "200024": "io:soxs",
+   "200025": "io:soxl",
+   "200026": "io:gold",
+   "200027": "io:u",
+   "200028": "io:tsla"
   },
-  "actions": [
-    {
-      "when": {
-        "method": "POST",
-        "path": "/info"
-      },
-      "pass": true
+  "quotes": {
+   "0": "usdc",
+   "1": "usdc",
+   "2": "usdc",
+   "3": "usdc",
+   "4": "usdc",
+   "5": "usdc",
+   "6": "usdc",
+   "7": "usdc",
+   "8": "usdc",
+   "9": "usdc",
+   "10": "usdc",
+   "11": "usdc",
+   "12": "usdc",
+   "13": "usdc",
+   "14": "usdc",
+   "15": "usdc",
+   "16": "usdc",
+   "17": "usdc",
+   "18": "usdc",
+   "19": "usdc",
+   "20": "usdc",
+   "21": "usdc",
+   "22": "usdc",
+   "23": "usdc",
+   "24": "usdc",
+   "25": "usdc",
+   "26": "usdc",
+   "27": "usdc",
+   "28": "usdc",
+   "29": "usdc",
+   "30": "usdc",
+   "31": "usdc",
+   "32": "usdc",
+   "33": "usdc",
+   "34": "usdc",
+   "35": "usdc",
+   "36": "usdc",
+   "37": "usdc",
+   "38": "usdc",
+   "39": "usdc",
+   "40": "usdc",
+   "41": "usdc",
+   "42": "usdc",
+   "43": "usdc",
+   "44": "usdc",
+   "45": "usdc",
+   "46": "usdc",
+   "47": "usdc",
+   "48": "usdc",
+   "49": "usdc",
+   "50": "usdc",
+   "51": "usdc",
+   "52": "usdc",
+   "53": "usdc",
+   "54": "usdc",
+   "55": "usdc",
+   "56": "usdc",
+   "57": "usdc",
+   "58": "usdc",
+   "59": "usdc",
+   "60": "usdc",
+   "61": "usdc",
+   "62": "usdc",
+   "63": "usdc",
+   "64": "usdc",
+   "65": "usdc",
+   "66": "usdc",
+   "67": "usdc",
+   "68": "usdc",
+   "69": "usdc",
+   "70": "usdc",
+   "71": "usdc",
+   "72": "usdc",
+   "73": "usdc",
+   "74": "usdc",
+   "75": "usdc",
+   "76": "usdc",
+   "77": "usdc",
+   "78": "usdc",
+   "79": "usdc",
+   "80": "usdc",
+   "81": "usdc",
+   "82": "usdc",
+   "83": "usdc",
+   "84": "usdc",
+   "85": "usdc",
+   "86": "usdc",
+   "87": "usdc",
+   "88": "usdc",
+   "89": "usdc",
+   "90": "usdc",
+   "91": "usdc",
+   "92": "usdc",
+   "93": "usdc",
+   "94": "usdc",
+   "95": "usdc",
+   "96": "usdc",
+   "97": "usdc",
+   "98": "usdc",
+   "99": "usdc",
+   "100": "usdc",
+   "101": "usdc",
+   "102": "usdc",
+   "103": "usdc",
+   "104": "usdc",
+   "105": "usdc",
+   "106": "usdc",
+   "107": "usdc",
+   "108": "usdc",
+   "109": "usdc",
+   "110": "usdc",
+   "111": "usdc",
+   "112": "usdc",
+   "113": "usdc",
+   "114": "usdc",
+   "115": "usdc",
+   "116": "usdc",
+   "117": "usdc",
+   "118": "usdc",
+   "119": "usdc",
+   "120": "usdc",
+   "121": "usdc",
+   "122": "usdc",
+   "123": "usdc",
+   "124": "usdc",
+   "125": "usdc",
+   "126": "usdc",
+   "127": "usdc",
+   "128": "usdc",
+   "129": "usdc",
+   "130": "usdc",
+   "131": "usdc",
+   "132": "usdc",
+   "133": "usdc",
+   "134": "usdc",
+   "135": "usdc",
+   "136": "usdc",
+   "137": "usdc",
+   "138": "usdc",
+   "139": "usdc",
+   "140": "usdc",
+   "141": "usdc",
+   "142": "usdc",
+   "143": "usdc",
+   "144": "usdc",
+   "145": "usdc",
+   "146": "usdc",
+   "147": "usdc",
+   "148": "usdc",
+   "149": "usdc",
+   "150": "usdc",
+   "151": "usdc",
+   "152": "usdc",
+   "153": "usdc",
+   "154": "usdc",
+   "155": "usdc",
+   "156": "usdc",
+   "157": "usdc",
+   "158": "usdc",
+   "159": "usdc",
+   "160": "usdc",
+   "161": "usdc",
+   "162": "usdc",
+   "163": "usdc",
+   "164": "usdc",
+   "165": "usdc",
+   "166": "usdc",
+   "167": "usdc",
+   "168": "usdc",
+   "169": "usdc",
+   "170": "usdc",
+   "171": "usdc",
+   "172": "usdc",
+   "173": "usdc",
+   "174": "usdc",
+   "175": "usdc",
+   "176": "usdc",
+   "177": "usdc",
+   "178": "usdc",
+   "179": "usdc",
+   "180": "usdc",
+   "181": "usdc",
+   "182": "usdc",
+   "183": "usdc",
+   "184": "usdc",
+   "185": "usdc",
+   "186": "usdc",
+   "187": "usdc",
+   "188": "usdc",
+   "189": "usdc",
+   "190": "usdc",
+   "191": "usdc",
+   "192": "usdc",
+   "193": "usdc",
+   "194": "usdc",
+   "195": "usdc",
+   "196": "usdc",
+   "197": "usdc",
+   "198": "usdc",
+   "199": "usdc",
+   "200": "usdc",
+   "201": "usdc",
+   "202": "usdc",
+   "203": "usdc",
+   "204": "usdc",
+   "205": "usdc",
+   "206": "usdc",
+   "207": "usdc",
+   "208": "usdc",
+   "209": "usdc",
+   "210": "usdc",
+   "211": "usdc",
+   "212": "usdc",
+   "213": "usdc",
+   "214": "usdc",
+   "215": "usdc",
+   "216": "usdc",
+   "217": "usdc",
+   "218": "usdc",
+   "219": "usdc",
+   "220": "usdc",
+   "221": "usdc",
+   "222": "usdc",
+   "223": "usdc",
+   "224": "usdc",
+   "225": "usdc",
+   "226": "usdc",
+   "227": "usdc",
+   "228": "usdc",
+   "229": "usdc",
+   "230": "usdc",
+   "231": "usdc",
+   "232": "usdc",
+   "233": "usdc",
+   "234": "usdc",
+   "10000": "usdc",
+   "10001": "usdc",
+   "10002": "usdc",
+   "10003": "usdc",
+   "10004": "usdc",
+   "10005": "usdc",
+   "10006": "usdc",
+   "10007": "usdc",
+   "10008": "usdc",
+   "10009": "usdc",
+   "10010": "usdc",
+   "10011": "usdc",
+   "10012": "usdc",
+   "10013": "usdc",
+   "10014": "usdc",
+   "10015": "usdc",
+   "10016": "usdc",
+   "10017": "usdc",
+   "10018": "usdc",
+   "10019": "usdc",
+   "10020": "usdc",
+   "10021": "usdc",
+   "10022": "usdc",
+   "10023": "usdc",
+   "10024": "usdc",
+   "10025": "usdc",
+   "10026": "usdc",
+   "10027": "usdc",
+   "10028": "usdc",
+   "10029": "usdc",
+   "10030": "usdc",
+   "10031": "usdc",
+   "10032": "usdc",
+   "10033": "usdc",
+   "10034": "usdc",
+   "10035": "usdc",
+   "10036": "usdc",
+   "10037": "usdc",
+   "10038": "usdc",
+   "10039": "usdc",
+   "10040": "usdc",
+   "10041": "usdc",
+   "10042": "usdc",
+   "10043": "usdc",
+   "10044": "usdc",
+   "10045": "usdc",
+   "10046": "usdc",
+   "10047": "usdc",
+   "10048": "usdc",
+   "10049": "usdc",
+   "10050": "usdc",
+   "10051": "usdc",
+   "10052": "usdc",
+   "10053": "usdc",
+   "10054": "usdc",
+   "10055": "usdc",
+   "10056": "usdc",
+   "10057": "usdc",
+   "10058": "usdc",
+   "10059": "usdc",
+   "10060": "usdc",
+   "10061": "usdc",
+   "10062": "usdc",
+   "10063": "usdc",
+   "10064": "usdc",
+   "10065": "usdc",
+   "10066": "usdc",
+   "10067": "usdc",
+   "10068": "usdc",
+   "10069": "usdc",
+   "10070": "usdc",
+   "10072": "usdc",
+   "10073": "usdc",
+   "10074": "usdc",
+   "10075": "usdc",
+   "10076": "usdc",
+   "10077": "usdc",
+   "10078": "usdc",
+   "10079": "usdc",
+   "10080": "usdc",
+   "10081": "usdc",
+   "10082": "usdc",
+   "10083": "usdc",
+   "10084": "usdc",
+   "10085": "usdc",
+   "10086": "usdc",
+   "10087": "usdc",
+   "10088": "usdc",
+   "10089": "usdc",
+   "10090": "usdc",
+   "10091": "usdc",
+   "10092": "usdc",
+   "10093": "usdc",
+   "10094": "usdc",
+   "10095": "usdc",
+   "10096": "usdc",
+   "10097": "usdc",
+   "10099": "usdc",
+   "10100": "usdc",
+   "10101": "usdc",
+   "10102": "usdc",
+   "10103": "usdc",
+   "10104": "usdc",
+   "10105": "usdc",
+   "10106": "usdc",
+   "10107": "usdc",
+   "10108": "usdc",
+   "10109": "usdc",
+   "10110": "usdc",
+   "10111": "usdc",
+   "10112": "usdc",
+   "10113": "usdc",
+   "10114": "usdc",
+   "10115": "usdc",
+   "10116": "usdc",
+   "10117": "usdc",
+   "10118": "usdc",
+   "10119": "usdc",
+   "10120": "usdc",
+   "10121": "usdc",
+   "10122": "usdc",
+   "10123": "usdc",
+   "10124": "usdc",
+   "10125": "usdc",
+   "10126": "usdc",
+   "10127": "usdc",
+   "10128": "usdc",
+   "10129": "usdc",
+   "10130": "usdc",
+   "10131": "usdc",
+   "10132": "usdc",
+   "10133": "usdc",
+   "10134": "usdc",
+   "10135": "usdc",
+   "10136": "usdc",
+   "10137": "usdc",
+   "10138": "usdc",
+   "10139": "usdc",
+   "10140": "usdc",
+   "10141": "usdc",
+   "10142": "usdc",
+   "10143": "usdc",
+   "10144": "usdc",
+   "10145": "usdc",
+   "10146": "usdc",
+   "10147": "usdc",
+   "10148": "usdc",
+   "10150": "usdc",
+   "10151": "usdc",
+   "10152": "usdc",
+   "10153": "usdc",
+   "10155": "usdc",
+   "10156": "usdc",
+   "10157": "usdc",
+   "10158": "usdc",
+   "10159": "usdc",
+   "10160": "usdc",
+   "10161": "usdc",
+   "10162": "usdc",
+   "10163": "usdc",
+   "10164": "usdc",
+   "10165": "usdc",
+   "10166": "usdc",
+   "10170": "usdc",
+   "10171": "usdc",
+   "10172": "usdc",
+   "10173": "usdc",
+   "10174": "usdc",
+   "10175": "usdc",
+   "10176": "usdc",
+   "10177": "usdc",
+   "10178": "usdc",
+   "10179": "usdc",
+   "10180": "usdc",
+   "10182": "usdc",
+   "10183": "usdc",
+   "10184": "usdc",
+   "10185": "usdc",
+   "10187": "usdc",
+   "10188": "usdc",
+   "10189": "usdc",
+   "10190": "usdc",
+   "10191": "usdc",
+   "10192": "usdc",
+   "10193": "usdc",
+   "10194": "usdc",
+   "10195": "usdc",
+   "10196": "usdc",
+   "10198": "usdc",
+   "10199": "usdc",
+   "10200": "usdc",
+   "10201": "usdc",
+   "10202": "usdc",
+   "10203": "usdc",
+   "10204": "usdc",
+   "10205": "usdc",
+   "10206": "usdc",
+   "10207": "usdt0",
+   "10208": "usdc",
+   "10209": "usdt0",
+   "10210": "usdc",
+   "10211": "usdc",
+   "10212": "usdt0",
+   "10213": "usdc",
+   "10214": "usdc",
+   "10215": "usdc",
+   "10216": "usdc",
+   "10217": "usdc",
+   "10218": "usdc",
+   "10219": "usdc",
+   "10223": "usdc",
+   "10224": "usdc",
+   "10225": "usdc",
+   "10226": "usdc",
+   "10227": "usdc",
+   "10228": "usdc",
+   "10230": "usdc",
+   "10231": "usdc",
+   "10232": "usdh",
+   "10233": "usdh",
+   "10234": "usdh",
+   "10235": "usdh",
+   "10236": "usdc",
+   "10237": "usdc",
+   "10238": "usdc",
+   "10240": "usdc",
+   "10241": "usdc",
+   "10242": "usdc",
+   "10243": "usdc",
+   "10244": "usdt0",
+   "10245": "usdc",
+   "10246": "usdc",
+   "10247": "usdc",
+   "10248": "usdc",
+   "10249": "usdc",
+   "10250": "usdh",
+   "10251": "usdc",
+   "10252": "usdh",
+   "10253": "usdc",
+   "10254": "usdh",
+   "10255": "usde",
+   "10256": "usdc",
+   "10257": "usdc",
+   "10258": "usdc",
+   "10259": "usdc",
+   "10260": "usdc",
+   "10261": "usdc",
+   "10263": "usdc",
+   "10264": "usdc",
+   "10265": "usdc",
+   "10266": "usdc",
+   "10267": "usdc",
+   "10268": "usdc",
+   "10269": "usdc",
+   "10270": "usdc",
+   "10271": "usdc",
+   "10272": "usdc",
+   "10273": "usdt0",
+   "10274": "usdc",
+   "10275": "usdh",
+   "10276": "usdc",
+   "10277": "usdc",
+   "10278": "usdc",
+   "10279": "usdc",
+   "10280": "usdc",
+   "10281": "usdc",
+   "10282": "usdc",
+   "10283": "usdh",
+   "10284": "usdc",
+   "10285": "usdc",
+   "10286": "usdc",
+   "10287": "usdc",
+   "10288": "usdc",
+   "10289": "usdc",
+   "10290": "usdc",
+   "10292": "usdc",
+   "10293": "usdc",
+   "10294": "usdh",
+   "10295": "usdc",
+   "10296": "usdc",
+   "10297": "usdh",
+   "10298": "usdc",
+   "10299": "usdc",
+   "10300": "usdc",
+   "10301": "usdc",
+   "10302": "usdc",
+   "10303": "usdc",
+   "10304": "usdc",
+   "10305": "usdc",
+   "10306": "usdc",
+   "10307": "usdc",
+   "10308": "usdc",
+   "10309": "usdc",
+   "10310": "usdc",
+   "10331": "usdc",
+   "10332": "usdc",
+   "10333": "usdc",
+   "10334": "usdc",
+   "10335": "usdc",
+   "10336": "usdc",
+   "10367": "usdc",
+   "10370": "usdc",
+   "10465": "usdc",
+   "10496": "usdc",
+   "10497": "usdc",
+   "10590": "usdc",
+   "10591": "usdc",
+   "10698": "usdc",
+   "10699": "usdc",
+   "10700": "usdc",
+   "10701": "usdc",
+   "10702": "usdc",
+   "10703": "usdc",
+   "10704": "usdc",
+   "10705": "usdc",
+   "10706": "usdc",
+   "10707": "usdc",
+   "10708": "usdc",
+   "10709": "usdc",
+   "10710": "usdc",
+   "10711": "usdc",
+   "10712": "usdc",
+   "10713": "usdc",
+   "10714": "usdc",
+   "10715": "usdc",
+   "10716": "usdc",
+   "10719": "usdc",
+   "10720": "usdc",
+   "10867": "usdc",
+   "10868": "usdc",
+   "11059": "usdc",
+   "11060": "usdc",
+   "11117": "usdc",
+   "11118": "usdc",
+   "11119": "usdc",
+   "11120": "usdc",
+   "11121": "usdc",
+   "11154": "usdc",
+   "11155": "usdc",
+   "11156": "usdc",
+   "11157": "usdc",
+   "11158": "usdc",
+   "11159": "usdc",
+   "11160": "usdc",
+   "11161": "usdc",
+   "11162": "usdc",
+   "11163": "usdc",
+   "11186": "usdc",
+   "11187": "usdc",
+   "11188": "usdc",
+   "11189": "usdc",
+   "11190": "usdc",
+   "11191": "usdc",
+   "11192": "usdc",
+   "11193": "usdc",
+   "11194": "usdc",
+   "11195": "usdc",
+   "11196": "usdc",
+   "11197": "usdc",
+   "11198": "usdc",
+   "11199": "usdc",
+   "110000": "usdc",
+   "110001": "usdc",
+   "110002": "usdc",
+   "110003": "usdc",
+   "110004": "usdc",
+   "110005": "usdc",
+   "110006": "usdc",
+   "110007": "usdc",
+   "110008": "usdc",
+   "110009": "usdc",
+   "110010": "usdc",
+   "110011": "usdc",
+   "110012": "usdc",
+   "110013": "usdc",
+   "110014": "usdc",
+   "110015": "usdc",
+   "110016": "usdc",
+   "110017": "usdc",
+   "110018": "usdc",
+   "110019": "usdc",
+   "110020": "usdc",
+   "110021": "usdc",
+   "110022": "usdc",
+   "110023": "usdc",
+   "110024": "usdc",
+   "110025": "usdc",
+   "110026": "usdc",
+   "110027": "usdc",
+   "110028": "usdc",
+   "110029": "usdc",
+   "110030": "usdc",
+   "110031": "usdc",
+   "110032": "usdc",
+   "110033": "usdc",
+   "110034": "usdc",
+   "110035": "usdc",
+   "110036": "usdc",
+   "110037": "usdc",
+   "110038": "usdc",
+   "110039": "usdc",
+   "110040": "usdc",
+   "110041": "usdc",
+   "110042": "usdc",
+   "110043": "usdc",
+   "110044": "usdc",
+   "110045": "usdc",
+   "110046": "usdc",
+   "110047": "usdc",
+   "110048": "usdc",
+   "110049": "usdc",
+   "110050": "usdc",
+   "110051": "usdc",
+   "110052": "usdc",
+   "110053": "usdc",
+   "110054": "usdc",
+   "110055": "usdc",
+   "110056": "usdc",
+   "110057": "usdc",
+   "110058": "usdc",
+   "110059": "usdc",
+   "110060": "usdc",
+   "110061": "usdc",
+   "110062": "usdc",
+   "110063": "usdc",
+   "110064": "usdc",
+   "110065": "usdc",
+   "110066": "usdc",
+   "110067": "usdc",
+   "110068": "usdc",
+   "110069": "usdc",
+   "110070": "usdc",
+   "110071": "usdc",
+   "110072": "usdc",
+   "110073": "usdc",
+   "110074": "usdc",
+   "110075": "usdc",
+   "110076": "usdc",
+   "110077": "usdc",
+   "110078": "usdc",
+   "110079": "usdc",
+   "110080": "usdc",
+   "110081": "usdc",
+   "110082": "usdc",
+   "110083": "usdc",
+   "110084": "usdc",
+   "110085": "usdc",
+   "110086": "usdc",
+   "110087": "usdc",
+   "110088": "usdc",
+   "110089": "usdc",
+   "110090": "usdc",
+   "110091": "usdc",
+   "110092": "usdc",
+   "110093": "usdc",
+   "110094": "usdc",
+   "110095": "usdc",
+   "110096": "usdc",
+   "110097": "usdc",
+   "110098": "usdc",
+   "110099": "usdc",
+   "110100": "usdc",
+   "110101": "usdc",
+   "110102": "usdc",
+   "110103": "usdc",
+   "110104": "usdc",
+   "110105": "usdc",
+   "110106": "usdc",
+   "110107": "usdc",
+   "110108": "usdc",
+   "110109": "usdc",
+   "110110": "usdc",
+   "110111": "usdc",
+   "110112": "usdc",
+   "110113": "usdc",
+   "110114": "usdc",
+   "110115": "usdc",
+   "110116": "usdc",
+   "110117": "usdc",
+   "110118": "usdc",
+   "110119": "usdc",
+   "110120": "usdc",
+   "110121": "usdc",
+   "110122": "usdc",
+   "110123": "usdc",
+   "110124": "usdc",
+   "110125": "usdc",
+   "110126": "usdc",
+   "110127": "usdc",
+   "110128": "usdc",
+   "110129": "usdc",
+   "110130": "usdc",
+   "110131": "usdc",
+   "110132": "usdc",
+   "110133": "usdc",
+   "110134": "usdc",
+   "110135": "usdc",
+   "110136": "usdc",
+   "110137": "usdc",
+   "110138": "usdc",
+   "110139": "usdc",
+   "110140": "usdc",
+   "110141": "usdc",
+   "110142": "usdc",
+   "110143": "usdc",
+   "110144": "usdc",
+   "110145": "usdc",
+   "110146": "usdc",
+   "110147": "usdc",
+   "110148": "usdc",
+   "110149": "usdc",
+   "110150": "usdc",
+   "110151": "usdc",
+   "110152": "usdc",
+   "110153": "usdc",
+   "110154": "usdc",
+   "110155": "usdc",
+   "120000": "usdh",
+   "120001": "usdh",
+   "120002": "usdh",
+   "120003": "usdh",
+   "120004": "usdh",
+   "120005": "usdh",
+   "120006": "usdh",
+   "120007": "usdh",
+   "120008": "usdh",
+   "120009": "usdh",
+   "120010": "usdh",
+   "120011": "usdh",
+   "120012": "usdh",
+   "120013": "usdh",
+   "120014": "usdh",
+   "120015": "usdh",
+   "130000": "usdh",
+   "130001": "usdh",
+   "130002": "usdh",
+   "130003": "usdh",
+   "130004": "usdh",
+   "130005": "usdh",
+   "130006": "usdh",
+   "130007": "usdh",
+   "130008": "usdh",
+   "130009": "usdh",
+   "130010": "usdh",
+   "130011": "usdh",
+   "130012": "usdh",
+   "130013": "usdh",
+   "130014": "usdh",
+   "140000": "usde",
+   "140001": "usde",
+   "140002": "usde",
+   "140003": "usde",
+   "140004": "usde",
+   "140005": "usde",
+   "140006": "usde",
+   "140007": "usde",
+   "140008": "usde",
+   "140009": "usde",
+   "140010": "usde",
+   "140011": "usde",
+   "140012": "usde",
+   "140013": "usde",
+   "140014": "usde",
+   "140015": "usde",
+   "140016": "usde",
+   "140017": "usde",
+   "140018": "usde",
+   "140019": "usde",
+   "140020": "usde",
+   "140021": "usde",
+   "140022": "usde",
+   "140023": "usde",
+   "140024": "usde",
+   "150000": "usdh",
+   "150001": "usdh",
+   "150002": "usdh",
+   "150003": "usdh",
+   "150004": "usdh",
+   "150005": "usdh",
+   "150006": "usdh",
+   "150007": "usdh",
+   "150008": "usdh",
+   "150009": "usdh",
+   "150010": "usdh",
+   "150011": "usdh",
+   "150012": "usdh",
+   "150013": "usdh",
+   "150014": "usdh",
+   "150015": "usdh",
+   "150016": "usdh",
+   "150017": "usdh",
+   "150018": "usdh",
+   "150019": "usdh",
+   "150020": "usdh",
+   "150021": "usdh",
+   "150022": "usdh",
+   "160000": "usdc",
+   "170000": "usdt0",
+   "170001": "usdt0",
+   "170002": "usdt0",
+   "170003": "usdt0",
+   "170004": "usdt0",
+   "170005": "usdt0",
+   "170006": "usdt0",
+   "170007": "usdt0",
+   "170008": "usdt0",
+   "170009": "usdt0",
+   "170010": "usdt0",
+   "170011": "usdt0",
+   "170012": "usdt0",
+   "170013": "usdt0",
+   "170014": "usdt0",
+   "170015": "usdt0",
+   "170016": "usdt0",
+   "180000": "usdc",
+   "180001": "usdc",
+   "180002": "usdc",
+   "180003": "usdc",
+   "180004": "usdc",
+   "180005": "usdc",
+   "180006": "usdc",
+   "180007": "usdc",
+   "180008": "usdc",
+   "180009": "usdc",
+   "180010": "usdc",
+   "180011": "usdc",
+   "180012": "usdc",
+   "180013": "usdc",
+   "180014": "usdc",
+   "180015": "usdc",
+   "180016": "usdc",
+   "180017": "usdc",
+   "180018": "usdc",
+   "180019": "usdc",
+   "180020": "usdc",
+   "180021": "usdc",
+   "180022": "usdc",
+   "180023": "usdc",
+   "180024": "usdc",
+   "180025": "usdc",
+   "180026": "usdc",
+   "180027": "usdc",
+   "180028": "usdc",
+   "180029": "usdc",
+   "180030": "usdc",
+   "180031": "usdc",
+   "180032": "usdc",
+   "180033": "usdc",
+   "180034": "usdc",
+   "180035": "usdc",
+   "180036": "usdc",
+   "180037": "usdc",
+   "180038": "usdc",
+   "180039": "usdc",
+   "180040": "usdc",
+   "190000": "usdc",
+   "190001": "usdc",
+   "190002": "usdc",
+   "190003": "usdc",
+   "190004": "usdc",
+   "190005": "usdc",
+   "190006": "usdc",
+   "190007": "usdc",
+   "190008": "usdc",
+   "190009": "usdc",
+   "190010": "usdc",
+   "190011": "usdc",
+   "190012": "usdc",
+   "190013": "usdc",
+   "190014": "usdc",
+   "190015": "usdc",
+   "190016": "usdc",
+   "190017": "usdc",
+   "190018": "usdc",
+   "190019": "usdc",
+   "190020": "usdc",
+   "190021": "usdc",
+   "190022": "usdc",
+   "190023": "usdc",
+   "200000": "usdc",
+   "200001": "usdc",
+   "200002": "usdc",
+   "200003": "usdc",
+   "200004": "usdc",
+   "200005": "usdc",
+   "200006": "usdc",
+   "200007": "usdc",
+   "200008": "usdc",
+   "200009": "usdc",
+   "200010": "usdc",
+   "200011": "usdc",
+   "200012": "usdc",
+   "200013": "usdc",
+   "200014": "usdc",
+   "200015": "usdc",
+   "200016": "usdc",
+   "200017": "usdc",
+   "200018": "usdc",
+   "200019": "usdc",
+   "200020": "usdc",
+   "200021": "usdc",
+   "200022": "usdc",
+   "200023": "usdc",
+   "200024": "usdc",
+   "200025": "usdc",
+   "200026": "usdc",
+   "200027": "usdc",
+   "200028": "usdc"
+  },
+  "sides": {
+   "true": "buy",
+   "false": "sell"
+  },
+  "yes_no": {
+   "true": "yes",
+   "false": "no"
+  },
+  "margin_modes": {
+   "true": "cross",
+   "false": "isolated"
+  },
+  "class_moves": {
+   "true": "spot_to_perps",
+   "false": "perps_to_spot"
+  },
+  "order_types": {
+   "Gtc": "limit",
+   "Ioc": "ioc",
+   "Alo": "post_only",
+   "FrontendMarket": "market",
+   "LiquidationMarket": "market",
+   "tp": "take_profit",
+   "sl": "stop_loss"
+  },
+  "tokens": {
+   "USDC:0x6d1e7cde53ba9467b783cb7c530ce054": "USDC",
+   "PURR:0xc1fb593aeffbeb02f85e0308e9956a90": "PURR",
+   "HFUN:0xbaf265ef389da684513d98d68edf4eae": "HFUN",
+   "LICK:0xba3aaf468f793d9b42fd3328e24f1de9": "LICK",
+   "MANLET:0xe9ced9225d2a69ccc8d6a5b224524b99": "MANLET",
+   "JEFF:0xfcf28885456bf7e7cbe5b7a25407c5bc": "JEFF",
+   "SIX:0x50a9391b4a40caffbe8b16303b95a0c1": "SIX",
+   "WAGMI:0x649efea44690cf88d464f512bc7e2818": "WAGMI",
+   "CAPPY:0x3f8abf62220007cc7ab6d33ef2963d88": "CAPPY",
+   "POINTS:0xbb03842e1f71ed27ed8fa012b29affd4": "POINTS",
+   "TRUMP:0x368cb581f0d51e21aa19996d38ffdf6f": "TRUMP",
+   "GMEOW:0x07615193eaa63d1da6feda6e0ac9e014": "GMEOW",
+   "PEPE:0x79b6e1596ea0deb2e6912ff8392c9325": "PEPE",
+   "XULIAN:0x6cc648be7e4c38a8c7fcd8bfa6714127": "XULIAN",
+   "RUG:0x4978f3f49f30776d9d7397b873223c2d": "RUG",
+   "ILIENS:0xa74984ea379be6d899c1bf54db923604": "ILIENS",
+   "FUCKY:0x7de5b7a8c115edf0174333446ba0ea78": "FUCKY",
+   "CZ:0x3b5ff6cb91f71032578b53960090adfb": "CZ",
+   "BAGS:0x979978fd8cb07141f97dcab921ba697a": "BAGS",
+   "ANSEM:0xa96cfac10eaecba151f646c5cb4c5507": "ANSEM",
+   "TATE:0xfba416cad5d8944e954deb6bfb2a8672": "TATE",
+   "FUN:0x3dc9f93c39ddd9f0182ad1e584bae0d4": "FUN",
+   "SUCKY:0xfd2ac85551ac85d3f04369e296ed8cd3": "SUCKY",
+   "BIGBEN:0x231f2a687770b13fe12adb1f339ff722": "BIGBEN",
+   "KOBE:0x0d2556646326733d86c3fc4c2fa22ad4": "KOBE",
+   "VEGAS:0xb693d596cd02f5f38e532e647bb43b69": "VEGAS",
+   "PUMP:0xefa7e286b99ea49ce6a21d21bb41636f": "PUMP",
+   "SCHIZO:0xe140201197ced74f8884a698190da7aa": "SCHIZO",
+   "CATNIP:0x8bb39ef7881404c5d019a07b1cf21725": "CATNIP",
+   "HAPPY:0x3d06abbbc860b7e97feb1478c21c5cd6": "HAPPY",
+   "SELL:0x18bce4e1865f0535689b3c4c71e86a84": "SELL",
+   "HBOOST:0xe292ab8f7d9ddd078ebbcbc4d328665c": "HBOOST",
+   "FARMED:0x002911b408c1ae4ddc144e756cebdc17": "FARMED",
+   "PURRPS:0x1254a7b73720e7e9d53cf822a8603fbf": "PURRPS",
+   "GUP:0x5a9a44de6fbdb012284eec608c1cf9b8": "GUP",
+   "GPT:0x2f9f45766eba7b62f30082f3d4ecc77c": "GPT",
+   "PANDA:0x92588529ba00e2d2bec07c12c804a580": "PANDA",
+   "BID:0x21c5fd69973e1bee64c92af9eb47420a": "BID",
+   "HODL:0x33b1ee8db7496b484db887a7b748d20f": "HODL",
+   "RAGE:0x0ae968c613d445364de97769f1afb16b": "RAGE",
+   "ASI:0x8811d8fc24b9f4ace2c0bd21996d5899": "ASI",
+   "LEAP:0xd2f2e10dbfbd43d6147f8784358f5dc4": "LEAP",
+   "VAPOR:0xdb5190bea4b6ab178da0162420c93a73": "VAPOR",
+   "PVP:0x42825e552b0242aa26d641f5cb6aff56": "PVP",
+   "X:0x54198368f92dcfbe88e3c2090526690a": "X",
+   "PILL:0xd56f8732f1cae4fc2db2e48863c25d81": "PILL",
+   "ADHD:0xba13ed91905624d50318d54651ad3bab": "ADHD",
+   "LADY:0x71378e1ba5403eb35ad4e1af2048c6e3": "LADY",
+   "CAT:0x7631702302e6c7fbf69d369e0bcf45d6": "CAT",
+   "HPEPE:0x501ebeddf15e7433cb84d7cc396cdfa5": "HPEPE",
+   "MBAPPE:0x03e1ad7d4d6d82b3da89ac8d35cc917b": "MBAPPE",
+   "MAGA:0x9b91002773083d9292b8cb02dacb7e79": "MAGA",
+   "MOG:0xbe7772099df97ec90f6ff9c4caf670d1": "MOG",
+   "OMNIX:0x216a1428334ac9e908e76a02a1812416": "OMNIX",
+   "COKE:0x2f0f48f1d1698fd483a0f6f8ebe9782e": "COKE",
+   "JEET:0x15fa03f87df338eb7d858da86498ea0e": "JEET",
+   "DROP:0x6c30da3dd84bd4f59642fd73fcd46ad6": "DROP",
+   "CBD:0xb7bf6dd48ffeb66c22524e065abe6733": "CBD",
+   "ARI:0xb0027f425afd8f8d7bdab3d0e22c7e54": "ARI",
+   "TEST:0x677482db6e19ad72108bb042b190709e": "TEST",
+   "KING:0x4b5aea9c6624f354fdfe28274a363f27": "KING",
+   "MEOW:0xcb820fb2715cad58356916847960a73c": "MEOW",
+   "ANT:0x8a7ade54439539fd1268ca60a528396a": "ANT",
+   "FRAC:0x58fb407b5fce2b90348cdf090d6dd3d4": "FRAC",
+   "ATEHUN:0xbebb35d03b83a302a2aa06dbaa67dd9f": "ATEHUN",
+   "FRCT:0xfebf76468dd13f240281e4a8ef11932d": "FRCT",
+   "COZY:0xd998e1032a1fabfeaf6cf11ae7ddec2a": "COZY",
+   "WASH:0x2e348026257e41c936119bf69d9c313f": "WASH",
+   "POP:0x99ffa3c6ae342dcd532c8431bf4f3474": "POP",
+   "NFT:0x5c621972ab84c077a1056d77f509a30f": "NFT",
+   "JEFE:0xe711c656aaadefe8f15579ca22679acd": "JEFE",
+   "PEAR:0x1ad748b576a84f6eb6541389bb53d164": "PEAR",
+   "RICH:0x263db50b9946a0701ccba65b52928dab": "RICH",
+   "BRIDGE:0xc196d2b7598991bd0425fc959bc1a40f": "BRIDGE",
+   "GUESS:0x8211bcb445c7c006059cfcccb4f1a1b8": "GUESS",
+   "LORA:0xc6d6fb326749974a028425d9db7681c4": "LORA",
+   "CATBAL:0x38348c17e1a18559bbda232d22007695": "CATBAL",
+   "TJIF:0xa167acb332328faa26eda9ec38770eec": "TJIF",
+   "NEIRO:0x0d04cae66af89099270d2931709afb32": "NEIRO",
+   "TIME:0xae3f9675b5825ab20850ce6229c4bdbd": "TIME",
+   "BERA:0x0b6ae68f39bfd088744374daa99db226": "BERA",
+   "ANGY:0x56236a47fbbcc41ea8043207bfa0118d": "ANGY",
+   "DOG:0xb37dc8f9819f5c7be5393c2241d28d28": "DOG",
+   "MOON:0xeff9411a23ab28ad69f67fbd9759d491": "MOON",
+   "MAXI:0xed660d18ef6a87bc3dc1b3eeeb94fe21": "MAXI",
+   "PAIN:0x6e99a27fd1de4723848e32d7106aa59f": "PAIN",
+   "VDO:0x2364d4a94a2a9f89a53b976fa8cadc80": "VDO",
+   "HQ:0xf6f58625ba95ecde953f4aafc7af53fd": "HQ",
+   "EUR:0xd125b605fa732968610dd4962e9a7fb9": "EUR",
+   "REGARD:0x86df9bf70b2d72f2b168508f90026469": "REGARD",
+   "YUM:0x6bc45d95a04a7fba29fdb3ecbeeb053d": "YUM",
+   "REKT:0x4626a44a785134109cae9ea21f33d9a0": "REKT",
+   "NMTD:0x22bafa9342b3ac5762056d944a2f6b2a": "NMTD",
+   "HPUMP:0xaa6f295683beb4906a9d21accbe5e604": "HPUMP",
+   "PIGEON:0xb901e2dfb2dbe1902e03be3c1e3e72ce": "PIGEON",
+   "LAUNCH:0xa82aa458b2c146e97733d0c05374aa0e": "LAUNCH",
+   "IRL:0x2ef25ace7c11f77f0de071b15e8b0bc0": "IRL",
+   "RISE:0x51973ef5533887afcace6b26de5f19dd": "RISE",
+   "WOW:0xc81b9a04884f4a8107f734c4d88f811a": "WOW",
+   "CINDY:0xf00cf2c0647e1ce1ee5c1274b4650e40": "CINDY",
+   "CHINA:0x650ba53f534d00834002ca10c4792d06": "CHINA",
+   "STACK:0x9728448fd10546a8527b21298a9b41e4": "STACK",
+   "FRIED:0xbd859b02096be7a23dd1527269be10a0": "FRIED",
+   "PICKL:0x1a69662de430e900be096c00ea28b810": "PICKL",
+   "SHREK:0x550ff22831954938f2be76028b15eb18": "SHREK",
+   "NOCEX:0x5901399de6f487a6f7b11b1487811c86": "NOCEX",
+   "VAULT:0x288553d859333b90ede88640b4279598": "VAULT",
+   "RANK:0xd0a824284314e8ceb8cf3c3b31ddf0bd": "RANK",
+   "L:0xdb7d7cd808bdad7cedf44b5864c3866c": "L",
+   "H:0x52a110041682dbf38277c80a72eecba6": "H",
+   "G:0x7ee78dd38408381c2b5b979b7383e2e1": "G",
+   "SCAM:0x425e14eb167930e81390c8091bc2d8b7": "SCAM",
+   "MONAD:0x3413da62384685cda2528d4ba085a055": "MONAD",
+   "BOZO:0x2030eb01e794e9f7e94b9e6b82a08bfb": "BOZO",
+   "RIP:0xc20825d6e56b3bf1aa15d1f80471b166": "RIP",
+   "UP:0xaa60905298f022ad8efab6d4348bc61b": "UP",
+   "GIGA:0xe536ad7c82d63a53aafe6ae9f19c7e03": "GIGA",
+   "FELIX:0x601138020f6eeb930be04fbc31379f08": "FELIX",
+   "SPH:0xaced5d1ad2c5ce7b7c789abfb7955b27": "SPH",
+   "STHYPE:0x244d19a8576a492f44ee19622f4104e4": "STHYPE",
+   "HPL:0x5e887f0c6c3deec190c36186bf23369f": "HPL",
+   "KHYPE:0xbc8a22f25703a03101630ce6b09f4baa": "KHYPE",
+   "HOPE:0xe6ac9d5a7cf91cdd9fdf34fcbbdd58e9": "HOPE",
+   "SHOE:0x706aae9a576b939bc8ef1656f9fe9ed0": "SHOE",
+   "KNTQ:0xbd31bd605c0a1b82c72aae3587f9061f": "KNTQ",
+   "BUSSY:0xd27ab3aa48f744ca0c469902a13c8656": "BUSSY",
+   "FATCAT:0x1b00cbe4c41fc38e2701df2d75dad892": "FATCAT",
+   "PIP:0xe85f43e1f91e3c8cdf3acbd7e0855b8e": "PIP",
+   "YEETI:0x2150c49b1b981b88349dae535d607ce2": "YEETI",
+   "LQNA:0x0dd6980f71e51e6f218a9b7d53c837f6": "LQNA",
+   "NASDAQ:0x6a53c88cfa761cd324b0ab4cd50dc2d5": "NASDAQ",
+   "SYLVI:0x21c7f844092376ba85aa3875180e194b": "SYLVI",
+   "FEIT:0x0c29857bd79a8e17437b19f9eaa322a4": "FEIT",
+   "STRICT:0x83a38493d264bf3f5b1f47c8ebd67eea": "STRICT",
+   "FRUDO:0xb3d30d38259b99d4a6daaf72ded7bf34": "FRUDO",
+   "VIZN:0x7e640c7d4d529e332c89ac86075a1855": "VIZN",
+   "AUTIST:0x7b659352508b25500406b4cd7fdc4f8c": "AUTIST",
+   "HGOD:0xd84e1b57dad6c106c3eb8842905d773c": "HGOD",
+   "LIQUID:0x8e821d72325ab1effd3193c3ac5f9c4b": "LIQUID",
+   "CHEF:0xb59b1334dfefe55b4d6895bdec3ed16c": "CHEF",
+   "AZUR:0x14167e36345f2652e90b44ed1a015782": "AZUR",
+   "EARTH:0xc9a3be0e82dde365b038c34674ed4046": "EARTH",
+   "NIGGO:0x2e73765c9718421ca426a2bb2d7243b0": "NIGGO",
+   "LUCKY:0x6558e9071cbb754b7ee56568a9f5d80a": "LUCKY",
+   "HOP:0x9b2cff929d260e8d5015fa188167be74": "HOP",
+   "FAN:0x1fedb171e381fce7051832b8bc72ef34": "FAN",
+   "MUNCH:0x26f2bebc98ec2a579febeb5d7b7e3456": "MUNCH",
+   "COPE:0x53184ac4c2f5d4729f4e0c0077af63e3": "COPE",
+   "HPYH:0x18a98375ce42a0f1e40d0d666eb69e15": "HPYH",
+   "YAP:0x7555ea01e1100621bcbf5f9ce3351a69": "YAP",
+   "HYPE:0x0d01dc56dcaaca66ad901c959b4011ec": "HYPE",
+   "STEEL:0x7a176eea76f7c1337134d143d2f4939e": "STEEL",
+   "RETARD:0x888b2490ddbb2a176fcd0da1e53d44c5": "RETARD",
+   "HOLD:0xdaf550b8afca818dadb7949937528bc6": "HOLD",
+   "STAR:0x68aa39b6a6d8abe04ba97d3953fea816": "STAR",
+   "WATAR:0xc48ddbfec007fa7443259f6b1598797c": "WATAR",
+   "GENESY:0xc8469678541042226507fd880a105523": "GENESY",
+   "SOLV:0xcf548188e24a0ce3dc3b281242baafd9": "SOLV",
+   "BUBZ:0x9563495f7d4c195047fc891e2622673b": "BUBZ",
+   "SHEEP:0xd99348c20362c8513e2808ac24adc777": "SHEEP",
+   "HYFI:0x1c351bfdefb12591e9329adb38cdcbae": "HYFI",
+   "FARM:0x11c83b5cfeb6419a74a85a5aaba0511d": "FARM",
+   "FLASK:0x7edce821fc9e272192e73420ac9ad319": "FLASK",
+   "SOVRN:0xc6aef97252f0081eb8246e24f24c5fe7": "SOVRN",
+   "MON:0x622cf551933f19f9136303dcab56488c": "MON",
+   "GOD:0x5e525c76aa6e1f0a80fd8a0e71b77c45": "GOD",
+   "CREAM:0x45b7ba9b61a02d94c19e606d99b7a263": "CREAM",
+   "ANIME:0x0d5012952afd6e4d76baa0a73d16a937": "ANIME",
+   "HYENA:0xf1b242b9725266c3c634909fb575ef10": "HYENA",
+   "ETHC:0x8d3aeb9873bfbe64eb0554e6fde38a8b": "ETHC",
+   "ANZ:0xd50882aa1d890629d02b2a616dde56e5": "ANZ",
+   "GAME:0x323f0986ba5b7f6e8e968e3d072bcd3e": "GAME",
+   "RIFT:0x0b983d0a300f75b148a6a96ed4c6f793": "RIFT",
+   "SWELL:0xc2fb8b0d924e6fffe98dd85e6f18f362": "SWELL",
+   "DEPIN:0x934a7e00c1b047c2d27967663f58befe": "DEPIN",
+   "ROUTE:0xd633138efb8cd5bcd1e5f7686abcb4fc": "ROUTE",
+   "BEATS:0x74051103aba9e726e0ad877ed3e49c38": "BEATS",
+   "ORA:0xd7a5b9b760fd758d2e3f6f3ecd2ae5bb": "ORA",
+   "LIQD:0xa043053570d42d6f553896820dfd42b6": "LIQD",
+   "XBG:0x6f61f3baeca70d913bc619e3e5d559e3": "XBG",
+   "HETU:0x9d417e6c0904ad3185f7dfa4c82896bc": "HETU",
+   "GG:0x13eaa23f20948f2a43ae24d0630ba5e2": "GG",
+   "WOOL:0x718a34a10ea60c49aa486d5e0a66a1ce": "WOOL",
+   "ISLAND:0x7663c492f7cfdbb149486af546ee7f9a": "ISLAND",
+   "SIPHER:0x9b84608875b23c69b83b048480d7a66c": "SIPHER",
+   "DBR:0x1df7fcdc9af97d44310f6bb8f346b0a8": "DBR",
+   "SENT:0x2ceb1907ce5c0c98b86e733d15aea34b": "SENT",
+   "FLY:0x55db85bd0938b111d0f78a98173fd99a": "FLY",
+   "SSS:0x7bd8248ebc4bd9ed1898fcf3f61986d9": "SSS",
+   "HWTR:0xad426cf28a66dc0c8f3b931018ba9845": "HWTR",
+   "NEKO:0x7079200f1b1511a6d344d399fb9bf984": "NEKO",
+   "UNIT:0x83cb6431830d27338b9afb6150023856": "UNIT",
+   "PEG:0x63142af22ec99122436a82c47b8ef2fa": "PEG",
+   "NEURAL:0x9c3cb39ba8fbd523f9ef02795634cf82": "NEURAL",
+   "PIE:0xd45d3412640d43f763d94295ac7fb751": "PIE",
+   "DRIVE:0x55ac10c740e99c4542175ee946c822b1": "DRIVE",
+   "JPEG:0xc1918b90ec9dd64ed6d226600e9f91c7": "JPEG",
+   "UBTC:0x8f254b963e8468305d409b33aa137c67": "UBTC",
+   "TGE:0x4a34dc4e210b7d224620f89a57f76497": "TGE",
+   "HEAD:0x8a1c119f82fc528492b8a353c053a82e": "HEAD",
+   "EDGE:0x7ef7da504e078de1e22637eed68922a7": "EDGE",
+   "GEN:0xc74cbf22461b784e1b78f8d1c68b9c31": "GEN",
+   "PRFI:0x592e638c27be0c84f7c2a4aad919b855": "PRFI",
+   "REI:0x228f5c718414182956b11c3ea5380b35": "REI",
+   "VORTX:0xce98fc675b7de6fa9776d32e00c56717": "VORTX",
+   "HAR:0x9325025f805731935c1df7f97e654cda": "HAR",
+   "DEFIN:0x1c1c2e504b6306e6ab6c0377959dc2fb": "DEFIN",
+   "APU:0xf20a5f3285ec49d45360fa28d95d6ba3": "APU",
+   "MOCA:0x0b431f75530ae2c7f68ad00f04d7778a": "MOCA",
+   "TILT:0x346d925b4592c989ff2433dd13a4ec1a": "TILT",
+   "SPR:0x3b68a2d22a7efa9cd1ef20706a8658b6": "SPR",
+   "HIPPO:0x42b217dcbcc3fd263935f755696070fe": "HIPPO",
+   "HANA:0x661492e8a1f4202ed4294ef3c96c9be6": "HANA",
+   "SWAP:0x1684cb225aa305ea5be44f2a79214e7e": "SWAP",
+   "MORE:0xdce99e9dc0c51e09bd36920b929771eb": "MORE",
+   "LOOT:0xaebc7b19a35ec0a726962772aacc9e7a": "LOOT",
+   "LUMI:0x4c06e1d30e9116751344a0fb9627b0aa": "LUMI",
+   "WHYPI:0x8c6028c318586b2e69cd1848a9ca6434": "WHYPI",
+   "ANON:0x5b56ac883c628df1fe24d463b3ac82ac": "ANON",
+   "OTTI:0x2d7b2c50be8a8f2d16c20cbae448109f": "OTTI",
+   "HORSY:0x259267575e6da365e8d6292a7640e675": "HORSY",
+   "UETH:0xe1edd30daaf5caac3fe63569e24748da": "UETH",
+   "BUDDY:0x84ecb2340931f6b153ff10bcfafb6726": "BUDDY",
+   "LATINA:0x9774dccfb6ea1667ea499babe9de388d": "LATINA",
+   "WLFI:0x675abb1741c0153bfb51c4298ac9e4b7": "WLFI",
+   "AIR:0xd04d518a78fdda67e06c7ce42c9ac9e0": "AIR",
+   "K:0x02cd8d640cf9be38bf9335213f227976": "K",
+   "PLUME:0x8a008852ff36d4303690fb168d6cc542": "PLUME",
+   "LIM:0xb4215c475856b8487e68e2fbdf314133": "LIM",
+   "HUSD:0x2d8e9750853bde71a1262a73c0025f99": "HUSD",
+   "DHYPE:0xd526b265e85aa057b7a8c45383e0fb75": "DHYPE",
+   "EDA:0x7577b44c0c4eab39341cba1370681a96": "EDA",
+   "FUND:0xb50907c7421090108069db4681949f19": "FUND",
+   "EXP:0xf5a960c12ff925c3b7e1b34ca46ad147": "EXP",
+   "SENTI:0xfc2d496a192e696d134dfbc974de1732": "SENTI",
+   "USDE:0x2e6d84f2d7ca82e6581e03523e4389f7": "USDE",
+   "HIP:0xdbc8946c19ab6d89d1ce64d08a5914f7": "HIP",
+   "SLAY:0xf9dadbe873e83783630c7089320f361a": "SLAY",
+   "B:0x8bf4496242db4851312e0d5895bf1504": "B",
+   "USDXL:0xf448c3cad413cdf0feb1746d7b057967": "USDXL",
+   "USH:0x97697ab0da91ab1c7db063b52a93bdbb": "USH",
+   "FEUSD:0x88102bea0bbad5f301f6e9e4dacdf979": "FEUSD",
+   "COOK:0x2e2c62335d06f2a44d703c66501ce4d6": "COOK",
+   "OKI:0xc19bf809d69f87f6b0e8bcf840814e94": "OKI",
+   "BORG:0x69c7d7659a582b35187d364977931245": "BORG",
+   "SIGN:0xee794f997a8c9c83c1e23fcc7731369a": "SIGN",
+   "WMNT:0x08e0dbf94cc66a239e00baefdd9ac2f6": "WMNT",
+   "KITTEN:0x3bd699153fef2806ffe90f3175d916db": "KITTEN",
+   "USR:0x44759ebad788666b5ab35f4e20cea722": "USR",
+   "LEND:0x6cf1d9a259f3797734535a7820d58b51": "LEND",
+   "CATH:0x8e1cc390b36f72e372af7dc9949cca3c": "CATH",
+   "QUANT:0x68c563790c975869358031d0e42e49a1": "QUANT",
+   "ONLYUP:0xfadb70f442b61aaf3896ae79c3e1b044": "ONLYUP",
+   "RAT:0xd7f58d3c744fbc0100f7d86f3e283d11": "RAT",
+   "USOL:0x49b67c39f5566535de22b29b0e51e685": "USOL",
+   "PURRO:0xaea9bf1dcd2a5de3cd70260ada52c4fa": "PURRO",
+   "KITTY:0x29337e3b3bb954244d4b384b5b3c9c24": "KITTY",
+   "TREND:0x34fc4f2dac4e69240efefd86729d6627": "TREND",
+   "COIN:0x3e3a2bdcd2db04b313384e1c42eaa7ae": "COIN",
+   "STORM:0x3d9b9406190361a09bc46ec965f2f087": "STORM",
+   "RISK:0x210ba34d337330d07443d1dc488bf811": "RISK",
+   "PLAY:0xcdd43c66ff2c2967bbda9fe3bb385d9f": "PLAY",
+   "NET:0xf79028d078d6180d4617a72ec4bef202": "NET",
+   "LOOP:0xc77768ff84182dbf7157412f544529aa": "LOOP",
+   "LTHREE:0x3d1cf3daf5faca4bccf7853e11383fa4": "LTHREE",
+   "WELL:0x74ac699fbf35540ac5407e5d49f5a044": "WELL",
+   "WAVE:0x6beb0b9433ea24b5932f87e7d44b4c51": "WAVE",
+   "ZAP:0x67e79f5a7be4eb7ab0da1581be098062": "ZAP",
+   "USDT0:0x25faedc3f054130dbb4e4203aca63567": "USDT0",
+   "UFART:0x7650808198966e4285687d3deb556ccc": "UFART",
+   "BAPE:0x52d448847d2b754285d0cdce8a0bbee9": "BAPE",
+   "DIABLO:0x9348a089d6fd81ec48699e0ec949480b": "DIABLO",
+   "PENIS:0xf86eb43cc683110ce33d7a86f674cfbd": "PENIS",
+   "LBS:0x3834dd888f9766e2fe8907d54c4c90ad": "LBS",
+   "EBISU:0x6240595cb860815b6f1e36b3b77d1c6a": "EBISU",
+   "DEFI:0xd815fbce8df4daca2c2e22ee8851d65b": "DEFI",
+   "END:0x15dcde35463dd2fd241a8e2fe82e48a8": "END",
+   "RUB:0x0921e26b2409bdbb47989ce5692f595f": "RUB",
+   "ASF:0x0692dac3b63105879d1b9cf14a57d30c": "ASF",
+   "BEAT:0xfb41962c0778da46c4cb67482019b0cd": "BEAT",
+   "VAL:0xab665a1c43d3c04c7021032a56bf1b04": "VAL",
+   "TRADE:0xcb6bac63eddb234edf8d694301fcdbd3": "TRADE",
+   "URBIT:0xea5feba80278099b4f7be0bc554e9b78": "URBIT",
+   "TREE:0xdecbff6efe00db0fb0e80be2b2e06dab": "TREE",
+   "FI:0xba02a3914ecdddb7e398112733823a84": "FI",
+   "STAKE:0xf228badd8bb9b73985267556f06aa38e": "STAKE",
+   "NQ:0xcfe4b91486b3fe0377e38433494b688b": "NQ",
+   "BLND:0x1e7da953f0ba78bf06d2e330bb466199": "BLND",
+   "WAR:0xda37ed48536836994807abb934062694": "WAR",
+   "PERP:0x27e2e115b3067cb20f18a44b067ade73": "PERP",
+   "DNDX:0x61548910ed6b5e4e1f136907737dd499": "DNDX",
+   "USDHL:0xd289c79872a9eace15cc4cadb030661f": "USDHL",
+   "HPENGU:0x1765b5a9ec8fc3cdbc209c63cac68e86": "HPENGU",
+   "PAIR:0xa29869e9df2d282afa5e2c1a6ca091ba": "PAIR",
+   "HOLY:0xa1cb5a48e9dbce0771f3f501729c44af": "HOLY",
+   "SING:0x8a35738573d89ee4a3a4d7e8e46851c0": "SING",
+   "JOFF:0x8ecbaadbaf3f59a7e9f97af2688d479d": "JOFF",
+   "XAUT0:0xfd61ec89811ba3cf2ae12d0ed8ef1afd": "XAUT0",
+   "HY:0xe0c5df65121e4aa8bcef413fdfd43fbd": "HY",
+   "UPUMP:0x544e60f98a36d7b22c0fb5824b84f795": "UPUMP",
+   "XP:0x64c26b5cb4bdf2ce7f38c3ccfaed90cd": "XP",
+   "HWAVE:0x0a036982bc089f1f9da1a664a698948d": "HWAVE",
+   "WHLP:0x75dfa57dcf7949c37bc7947b121a3dda": "WHLP",
+   "USDY:0x36ce8f49a71509ec6d2c1c946ed5b845": "USDY",
+   "STLOOP:0xc41d4a266072f72005ba7bc56374fa84": "STLOOP",
+   "HWHLP:0x27ef6e651e5dde63988ba030657f155f": "HWHLP",
+   "SSR:0xad96194aea68cf8416366deb310f13a4": "SSR",
+   "LICKO:0xaf5f46cd9a9fc7f7028e1028b0c5182b": "LICKO",
+   "THLP:0x4d10c3c44a3113fddbf81cb52a9eec83": "THLP",
+   "DUSD:0x38714be3e734fb386dc1ba1d095d7916": "DUSD",
+   "HWHYPE:0xbbb85f3bb755eda63ccb5a4e6e254357": "HWHYPE",
+   "MONEY:0x56d1e8ab006c7cb8538cec106055184c": "MONEY",
+   "USPYX:0xc0fe8a28e4fbcfb7c6cb298c8ae0f206": "USPYX",
+   "WQWQ:0x2e460c1d64da65af87114102c8a18e9c": "WQWQ",
+   "BLUAI:0xb874bd0e4379299dcd3936a75a077f35": "BLUAI",
+   "FITTED:0x8cc1664bf6f230efc42035bbb30a4e7d": "FITTED",
+   "EX:0x92c54320963722f8c76be61a8e655fb9": "EX",
+   "HREKT:0x84354e8267d96a9a5a665ce1533e21e1": "HREKT",
+   "WOULD:0x7f33d750065fe8ee53ac8d8195808e4c": "WOULD",
+   "UUUSPX:0x2ff71b802a6788a052c7f1a58ec863af": "UUUSPX",
+   "UBONK:0xb113d34e351cf195733c98442530c099": "UBONK",
+   "VOL:0x0a350cf931ca6e8b1f15c8ff40b68ae2": "VOL",
+   "WILD:0x31200a6a0474f01b109dbb45dd4b0b35": "WILD",
+   "THBILL:0x3d4d3796a3d34c8693d087ad266950e5": "THBILL",
+   "BERRIE:0x67230d3abe2373714d30934edad26162": "BERRIE",
+   "VSN:0xf9969f85c507bf85c1a516f0ecc8478f": "VSN",
+   "UMOG:0xe839668425f85cc7d6ed2fb1edee3e88": "UMOG",
+   "BALT:0xebe9c3c1c24d30d2436694b64273b4e8": "BALT",
+   "TOSHI:0x18ecab0b67760ccb8a85edc52bba0ea9": "TOSHI",
+   "HUSDE:0x576a5a12ff24d3b6bdec80737707f493": "HUSDE",
+   "BAYC:0x72c8258401943a45698be4062a45dac9": "BAYC",
+   "YUMA:0xb8692d675d9414f9a77f57f24266f098": "YUMA",
+   "DBLN:0x85a17122bf4711227397feeab9862975": "DBLN",
+   "RYSK:0x6fbecac28f85b141d9e38be88e45281d": "RYSK",
+   "AURA:0xc69352e2d17a3d56230caf6984eabcdc": "AURA",
+   "KEI:0xebe075b89fd49398cce2f786906ac6b3": "KEI",
+   "BULL:0x6415fc21938afec00553c79866a9e172": "BULL",
+   "DEXARI:0xf7bfc122ddd90eddb723bd7dc2bf4f2d": "DEXARI",
+   "UENA:0x593494b6af79172fa983a0cf1c88e0e0": "UENA",
+   "BASED:0xbe946bd7862245615d6729ec5b67cc7e": "BASED",
+   "REX:0x6d7473f5efcb0989ccddd3e123ddb1d7": "REX",
+   "LINK0:0xb99e5be3b0a18c37940a7ab0c204b328": "LINK0",
+   "PKMN:0x826900f7ecb54fb386573f4610bcf421": "PKMN",
+   "UXPL:0x2c54c60600e1d786b2dfc139a38a5a99": "UXPL",
+   "TRX0:0xc829e0ed85ed339680740c3cf170515b": "TRX0",
+   "STRD:0x545f09adaa44427db0ec7ac958c6c1bc": "STRD",
+   "AAVE0:0x49259bc8e57d4a039fd41f9b40d1a3a6": "AAVE0",
+   "AVAX0:0x22b40040969d98471f8c57a721a9327d": "AVAX0",
+   "RZR:0x6492582d90449b9f8913fcbf85104cce": "RZR",
+   "PEPE0:0xbacf4ae7974d3899ae867e6a06546594": "PEPE0",
+   "SDEX:0x10c169c8f6e91b15e2a6e03e703f8ab4": "SDEX",
+   "FLR:0x41b511438587b456ca47322b97a27fb7": "FLR",
+   "USDG:0xae87b5246dd9f377b14bbadcf3c72131": "USDG",
+   "OG:0xe807efe6ea8c7ed6aa0e96c729bd4d89": "OG",
+   "RED:0xf7b182df2fea90a5c1a654d475195796": "RED",
+   "CASH:0xd275d730933f351f9aa7ae02929e77a6": "CASH",
+   "PUP:0x0bff82cce36b779c3f7d3d678e3a740d": "PUP",
+   "IXRP:0x53053c80e0dfbce58e3f45993bd2b20e": "IXRP",
+   "UWLD:0x571aa6d5261fb8f28e21a9cdb2e1c646": "UWLD",
+   "NATIVE:0xe662f08111f77587581b55dc7fb823d1": "NATIVE",
+   "USDH:0x54e00a5988577cb0b0c9ab0cb6ef7f4b": "USDH",
+   "UDZ:0x9cd8fd4cae61e63a10ba7615780ee520": "UDZ",
+   "DURIAN:0xb2464a5bf71e1fa8e5cbfd6d4a26fc81": "DURIAN",
+   "CRCT:0x39ed94302b0aaee0c640ef98711942e2": "CRCT",
+   "UPHL:0xca30bc8e4e2029e53d3a52867df2a7d1": "UPHL",
+   "UDOGE:0xd5e0a2d2aa8a05e73e4ef1caeea2f62a": "UDOGE",
+   "SFC:0x5f54bd9b4000f450ca33d55da766b758": "SFC",
+   "FXRP:0x7624bce759ceb7eb1579fb18839d5fa6": "FXRP",
+   "WXRP:0xde64ca50987c1e366e5d462b78f0499f": "WXRP",
+   "MHYPE:0xbc536c5210073afb8dac4b7a5faed86b": "MHYPE",
+   "FLOW:0x3e6b0906781a6f82b40a22f2868fe5e1": "FLOW",
+   "VNTLS:0xc89b770d03bbd03457713866543329dc": "VNTLS",
+   "TANSSI:0xb64e181726c52cfccc50b59fc57dfe29": "TANSSI",
+   "XION:0x23fc959643503f65a253fdfb4d34742f": "XION",
+   "SEDA:0x83a0bf54708a0236a49f7301677ffdc2": "SEDA",
+   "WUSDN:0xc62a55d6081b5879fcdf2ace9160c0ba": "WUSDN",
+   "IZEC:0x2bfad83b63d172b0b74279bd1f282d20": "IZEC",
+   "USDN:0x92ec40275450da1c84f0f50887c40233": "USDN",
+   "VULT:0x5cbe5f116243bf6441d192ed1a0c1847": "VULT",
+   "MAWARI:0xc5be627e330e0677d6019711602c8c7e": "MAWARI",
+   "XDC:0x02418559452bee4c4de6055a29f7b471": "XDC",
+   "HBNB:0xbd6af8c18f3e56d2da95a3c81d18e814": "HBNB",
+   "NBT:0xf716f4785831c07d7b7001fa34ab4db9": "NBT",
+   "UMON:0x58dae745c8c5fed4012f35ef39829c2d": "UMON",
+   "USDUC:0xc263817e2b4140ee3f6d94e036bcf4a7": "USDUC",
+   "SYND:0x217ac05d18d7b14416bb5be229dbc571": "SYND",
+   "PB:0x37708f756e7d2bfc8c900d334cbe955c": "PB",
+   "APEXHL:0x82b065ff569e4bd6c36ac60248cbc850": "APEXHL",
+   "AXL:0x9fb16485b70ac89fd8c45b1a130e1601": "AXL",
+   "BZEC:0x33b2c5252e8ea8431808129c41668129": "BZEC",
+   "MAK:0x66abd0c0f0d694fa7457d076872a2706": "MAK",
+   "BOUNCE:0xa72b04cf10192ca86b3a840f8f4f15a0": "BOUNCE",
+   "RLUSD:0xcf79c40d98396e61c2d01c0984847f72": "RLUSD",
+   "SOSA:0x391669409d785fbb8fd5f6fb77cc2c64": "SOSA",
+   "HYBR:0xa2fbfbcf015a5f5d766bf3b469063be8": "HYBR",
+   "MMOVE:0xedfb8d993ee8cb935338601d8673dfcf": "MMOVE",
+   "BLOB:0x35461d81e6db95cb1bcf19d41f24c6eb": "BLOB",
+   "CEXY:0x7710b73075972bd40af23af669ab6c4d": "CEXY",
+   "STABLE:0xec43194f64d555bdaef5afb5b6c6c686": "STABLE",
+   "NEST:0xcb3ed61d045996b50a1baa8a689ceeb0": "NEST",
+   "RAM:0x4e803e852b446cdbd415ba3e167b9a82": "RAM",
+   "QONE:0xbf086597fdd837bfb58cf968533edaf3": "QONE",
+   "US:0x062c0b7fcd25d617e1fbcd8c051fbe84": "US",
+   "UMEGA:0xc99926509a189b40651055a15d3be621": "UMEGA",
+   "XMR1:0xbb2057659bd378d17e2e151bb04bdcaa": "XMR1",
+   "HMT:0x74884e899270a3f5a767423448566406": "HMT",
+   "PEUR:0xb8837fdbdfa47c51ab2b02dea4380936": "PEUR",
+   "TSLA:0xc8a24412041cdc4a167e7d3568fb6ebd": "TSLA",
+   "NVDA:0x78b4667a18807fb8685c8833ae34e0c9": "NVDA",
+   "CRCL:0x8b92defb1901e6be9384d365c4f306a4": "CRCL",
+   "SOON:0xa7d8163a3bec1da9f1f96845b3f98636": "SOON",
+   "SLV:0x354131c048026531b2e4bb07d3180977": "SLV",
+   "GOOGL:0xba48f5724be19bf0b127bb4c7fbeb9db": "GOOGL",
+   "AAPL:0xec340db435d4d90899e97655cb8e71f5": "AAPL",
+   "BNB1:0xf574f3e097a19ad8f184141d669d2514": "BNB1",
+   "HOOD:0xe101753dcfea619a512111d3ae54a592": "HOOD",
+   "SPACEX:0x3c06786ac3c5ef5c2d6b688b189f2f09": "SPACEX",
+   "MSTR:0x9b00bd499ee10686ba795c86fa99d991": "MSTR",
+   "OPENAI:0x33f6d146423a281d334363c225719fff": "OPENAI",
+   "UZEC:0x1c994ad3381d31c86c8c2d74ed89a365": "UZEC",
+   "SPY:0x7ad071597884285ad3be27ef21a024f1": "SPY",
+   "AMZN:0xd35b9bc1770c7bdda96f65cf0f76d4d5": "AMZN",
+   "META:0x555659a2a856d42399cdde096eb998e9": "META",
+   "GNC:0xab7c945f71fa0c0df4ecb7a82584a96c": "GNC",
+   "SPACE:0x39694746f3bd81f25cf612deac47944c": "SPACE",
+   "RUBT:0x224950f99c3354ed475df173324124bd": "RUBT",
+   "QQQ:0xd443b26d9c0663dc89413d4cbab11b5b": "QQQ",
+   "CHECK:0xe52fcf8b03396ef8cfd4213175564bf0": "CHECK",
+   "NYAN:0x32f96a17e9da332a209c4caf098834dc": "NYAN",
+   "MSFT:0xf5559ee90ac19c61eb6379eb3b3dade8": "MSFT",
+   "ORCL:0x92de6e7ea04b168f6acc93d18f3becce": "ORCL",
+   "AVGO:0xeba4707b8cce42965026c6863faca7d4": "AVGO",
+   "GLD:0xd0b13a173230b8e8dfd664ac0a00c9a8": "GLD",
+   "ZAMA:0x93be47677e2dc084333dc6b59ac5672c": "ZAMA",
+   "BRLA:0x82790bc500d677101986a696d341a156": "BRLA",
+   "MU:0x5e28c011d22a86d0787301fc8512fb00": "MU",
+   "BNB0:0x922c9586c47a9e383c9efb68185a943c": "BNB0",
+   "HSEI:0x4519b5c4a2fd0beb66306336f63c7b99": "HSEI",
+   "XRP1:0x09c2b6a343694a5358184e81dfef1369": "XRP1",
+   "WWB:0x1705eacf5d56febbf4ffcd1668a6b559": "WWB",
+   "WOWBIT:0x507497caf2a2216a5628a80c16ae71d0": "WOWBIT",
+   "CFX0:0x0ca8f537b3278090678f07d4d3b1fd98": "CFX0",
+   "AZTEC:0x32b15e526a6136d7215cbbbfa924afc7": "AZTEC",
+   "UVIRT:0x85b8124314ae77b78b4b6f20ecd93149": "UVIRT",
+   "JUNO:0x3f1a9cad080a31981577e4cbe4f3a49d": "JUNO",
+   "DIME:0xaa2cf8dba4f3869dd5f77002cabade48": "DIME",
+   "LMTS:0x9534f3826032b8e9236893f7447cfd3a": "LMTS",
+   "RIVER:0x693406b9054509d0620a3a5e57bdfd31": "RIVER",
+   "USDV:0x0f80d44fa12c1a50fa074aed46cc58fd": "USDV",
+   "TAO1:0xdef4dea8024b5cfb01e89416c5b9357f": "TAO1",
+   "LAMA:0x2753cb529010da44790decc9c2dc3873": "LAMA",
+   "UAVAX:0x730fc3855fb77d2aa5a19dd7891dbe80": "UAVAX",
+   "HTAO:0x3958075da51fc7a18e390dc83bd71d87": "HTAO",
+   "QQQM:0xf7d4cc2f969e1b4f6233bafd4f82f752": "QQQM",
+   "TRX1:0xdef104b9682eff9de5a1f55d6ede83e8": "TRX1",
+   "CRX:0x42f9c486fa700e72c16f1c59e9d6908d": "CRX",
+   "XAUM:0x3b059d0e65bc5e1515015a77a3b3ba1f": "XAUM",
+   "KITE:0x1ea14af5f4e13431ceda398ec7823441": "KITE",
+   "FUNT:0x1aaa916f86510ab37b20fbffeb9c05bb": "FUNT",
+   "WARS:0x1a0d7ef3946be2742b75133328c06eb1": "WARS",
+   "SPCX:0x7d12581c6783aed7cd320d5460077063": "SPCX",
+   "WBRL:0xba91b8fcaf3f411aaa2ccd4f96cbad18": "WBRL",
+   "TREAD:0xc03b5b39372b9daa292adc59a8568263": "TREAD",
+   "ONEAR:0x20b8c9d2f022ffd2aea4f7962b7b1d8b": "ONEAR",
+   "SPCXD:0x4f49b5f025c969501c6a350f984e1725": "SPCXD",
+   "MGW:0x3da4372a3031c0f476d1a23dfe2deeee": "MGW",
+   "MAX:0x6781b92b6ea5d8ed37d275eb201f64af": "MAX",
+   "PRL:0x5070f13ce59ab8c6802ba5bc994581f8": "PRL",
+   "HNIL:0x775eafa5bdfcf65fba649e4f49a77d71": "HNIL",
+   "DRV:0x0896dbb30344c65b8727f41c3fe9ef62": "DRV",
+   "UANSEM:0xa7e941cbc468d48b99dc6002f8f5042b": "UANSEM",
+   "NVDAX:0x8e3a7531199e3f0d6e616a1f9edae9a3": "NVDAX",
+   "SPYX:0x29067197b3125c8b82ad0f338e4a31b2": "SPYX",
+   "QQQX:0xbf0ff526276afdfba89c41a520e154fe": "QQQX",
+   "SKHYX:0xd7721f1acc95fd05516bdc5138ded7bc": "SKHYX",
+   "MUX:0x6679db5a5be138456cf95b1fc7e870a5": "MUX",
+   "FLOCK:0xe7f608b8a1d355d297648305b4e6728d": "FLOCK",
+   "FXMR:0xbcfd5c09ad7e019508ab700ce98a4fef": "FXMR",
+   "SNDKX:0xd6fc84b5c7f00265d3e588e9ee51461d": "SNDKX",
+   "SPCXX:0x4df2209d38900d02e1608942cf7700a6": "SPCXX",
+   "AIW3:0x5792f710665acef7da49d8833c2d8ba7": "AIW3",
+   "TSLAX:0x4706026f1122523ec826f7f5b4c9b1a0": "TSLAX",
+   "AAPLX:0xc7fe8485e778ce51cf9df81a1c84bfea": "AAPLX",
+   "CRCLX:0xaa7154840546392c529f4aaa40fb292b": "CRCLX",
+   "EQQQQ:0x21ec4a5bea95b95778597ace250543a5": "EQQQQ",
+   "EQSPY:0x7a1d6d9667e95042d67abf9a61bb67bb": "EQSPY",
+   "EQNVDA:0xfcf10d9a2abb0db07aba1bedffb62508": "EQNVDA",
+   "EQTSLA:0xdad4f6d7caa2e78c431a61f96feab683": "EQTSLA",
+   "EQAAPL:0x2c4a311a3e3ecbb71bb802ab3571144e": "EQAAPL",
+   "EQGOOG:0xb91b6d60d85d9c7d85d2d0d96898612b": "EQGOOG",
+   "RAIN:0x5bdf12f8d767e11b1c820d0597e6c7a2": "RAIN",
+   "EQMETA:0x06cc89c2b3ef95ed5ea0eb680b63e056": "EQMETA",
+   "EQMSFT:0xb1cbb325020d0ee18163f19cd7495105": "EQMSFT",
+   "ONE:0xd1345f1875dd5c5f3315fd329b2a44cf": "ONE",
+   "EQAMZN:0x0cbd6f054ea7f520aa2a7de9d4d68814": "EQAMZN",
+   "EQMU:0x61c8a247686d0e6e2589b0b3d8a54055": "EQMU",
+   "SL:0xb7cd6c85fcf8b649aaa159b374cfda6e": "SL",
+   "EQSPCX:0x112d84b7a42e962197fac264c83a982c": "EQSPCX",
+   "SODA:0xe6ede195647790fa82f4e9c975c57300": "SODA",
+   "SYN:0xf5f05eb8b9aa92365465f06daf5889c9": "SYN",
+   "RPC:0xcba0f6d8a88e92c49e4598b71e989323": "RPC",
+   "ZEC1:0xbf88385232dba5bfbbc0b0b587779386": "ZEC1",
+   "NAV:0xa8bfa56c09c99e019950c37721162de2": "NAV",
+   "TBC:0xbd000fe4fd5cc113a1d50fb130b659cc": "TBC",
+   "LSK:0x772eafcad4949799f23ad7098081094e": "LSK",
+   "LZCC:0x73404db72c0b2613c83f3c529d68639f": "LZCC",
+   "PEARL:0x962ff94473904d428e8b711d4fa8e30e": "PEARL",
+   "BYQYS:0x09c9c5971dd28c23a28b1e39e794fcce": "BYQYS",
+   "LZZRO:0x3e9768aad37fe70aba15c36adf6449d4": "LZZRO",
+   "QTC:0xf5543d6f4bb2078fc9de97905d838faf": "QTC",
+   "GXB:0x3a4ef5318674a6cbafaee53d3c0d8aff": "GXB",
+   "EACC:0x658e0d769f11f16d6d1881a0b29ae680": "EACC",
+   "EACCAT:0x6ca36262cc5f4be3ed3311d3b92beb45": "EACCAT",
+   "XMR2:0x5f0c311fab64ce729122ed14d39c7332": "XMR2",
+   "MONTRA:0xe71e2d154c1c50d9e18caa3c6175ec17": "MONTRA",
+   "EQANT:0x1247a62c5c066fe47b0ee8db7b1b9136": "EQANT",
+   "XMRN:0x31df97a61018272e68e73cbb8ddfe9de": "XMRN",
+   "WCLP:0x034604b9dcaa482d332a61ff26b77dd9": "WCLP",
+   "ANTX:0x62b49ad298b4b4e1a25724612f9da220": "ANTX",
+   "HXMR:0x700beac50c950503f401d218e52014e7": "HXMR",
+   "XBTC:0x774a7426a39ffd5bb598f3b480d29126": "XBTC",
+   "DIAM:0xfceb959c37154cc4ddd404de41da9467": "DIAM",
+   "CIGAR:0x36c68389ad2a3d636071c0563e0db0bc": "CIGAR",
+   "ICE:0xde0040bd110de56abdde3749b2729648": "ICE",
+   "BACKKK:0x1ed0d4f4d3ddde3c8da891478c6cb11b": "BACKKK",
+   "LIQDV:0x3b8567e6f99061118477efd16ec81bd3": "LIQDV"
+  }
+ },
+ "actions": [
+  {
+   "when": {
+    "method": "POST",
+    "path": "/info"
+   },
+   "pass": true
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "order"
+      ]
+     },
+     {
+      "at": "/input/action/orders/1",
+      "is": [
+       null
+      ]
+     }
+    ]
+   },
+   "operation": "order.place",
+   "resource": "symbol",
+   "parameters": {
+    "symbol": {
+     "at": "/input/action/orders/0/a",
+     "as": "lookup",
+     "table": "assets"
     },
-    {
-      "when": {
-        "method": "POST",
-        "path": "/exchange",
-        "fields": [
-          {
-            "at": "/input/action/type",
-            "is": [
-              "order"
-            ]
-          },
-          {
-            "at": "/input/action/orders/1",
-            "is": [
-              null
-            ]
-          },
-          {
-            "at": "/input/action/orders/0/b",
-            "is": [
-              true
-            ]
-          }
-        ]
-      },
-      "require": [
-        {
-          "at": "/input/action/grouping",
-          "in": [
-            "na"
-          ],
-          "reason": "an order grouped with take-profit or stop-loss orders is several orders: send each on its own"
-        },
-        {
-          "at": "/input/action/builder",
-          "in": [
-            null
-          ],
-          "reason": "a builder fee pays a third party"
-        },
-        {
-          "at": "/input/action/orders/0/t/trigger/isMarket",
-          "in": [
-            null,
-            false
-          ],
-          "reason": "a market trigger order's price is not stated"
-        }
-      ],
-      "operation": "order.place",
-      "resource": "symbol",
-      "parameters": {
-        "symbol": {
-          "at": "/input/action/orders/0/a",
-          "as": "lookup",
-          "table": "perps"
-        },
-        "side": {
-          "const": "buy"
-        },
-        "order_type": {
-          "const": "limit"
-        },
-        "amount_micro": {
-          "at": "/input/action/orders/0/p",
-          "as": "micro",
-          "decimals": 0,
-          "times": "/input/action/orders/0/s"
-        },
-        "quantity_micro": {
-          "at": "/input/action/orders/0/s",
-          "as": "micro",
-          "decimals": 0
-        },
-        "limit_price_micro": {
-          "at": "/input/action/orders/0/p",
-          "as": "micro",
-          "decimals": 0
-        },
-        "currency": {
-          "const": "usdc"
-        },
-        "account": {
-          "at": "/input/vaultAddress",
-          "default": "main",
-          "as": "lower"
-        },
-        "venue": {
-          "at": "/request/host"
-        },
-        "rail": {
-          "const": "hyperliquid"
-        }
-      }
+    "side": {
+     "at": "/input/action/orders/0/b",
+     "as": "lookup",
+     "table": "sides"
     },
-    {
-      "when": {
-        "method": "POST",
-        "path": "/exchange",
-        "fields": [
-          {
-            "at": "/input/action/type",
-            "is": [
-              "order"
-            ]
-          },
-          {
-            "at": "/input/action/orders/1",
-            "is": [
-              null
-            ]
-          },
-          {
-            "at": "/input/action/orders/0/b",
-            "is": [
-              false
-            ]
-          }
-        ]
-      },
-      "require": [
-        {
-          "at": "/input/action/grouping",
-          "in": [
-            "na"
-          ],
-          "reason": "an order grouped with take-profit or stop-loss orders is several orders: send each on its own"
-        },
-        {
-          "at": "/input/action/builder",
-          "in": [
-            null
-          ],
-          "reason": "a builder fee pays a third party"
-        },
-        {
-          "at": "/input/action/orders/0/t/trigger/isMarket",
-          "in": [
-            null,
-            false
-          ],
-          "reason": "a market trigger order's price is not stated"
-        }
-      ],
-      "operation": "order.place",
-      "resource": "symbol",
-      "parameters": {
-        "symbol": {
-          "at": "/input/action/orders/0/a",
-          "as": "lookup",
-          "table": "perps"
-        },
-        "side": {
-          "const": "sell"
-        },
-        "order_type": {
-          "const": "limit"
-        },
-        "amount_micro": {
-          "at": "/input/action/orders/0/p",
-          "as": "micro",
-          "decimals": 0,
-          "times": "/input/action/orders/0/s"
-        },
-        "quantity_micro": {
-          "at": "/input/action/orders/0/s",
-          "as": "micro",
-          "decimals": 0
-        },
-        "limit_price_micro": {
-          "at": "/input/action/orders/0/p",
-          "as": "micro",
-          "decimals": 0
-        },
-        "currency": {
-          "const": "usdc"
-        },
-        "account": {
-          "at": "/input/vaultAddress",
-          "default": "main",
-          "as": "lower"
-        },
-        "venue": {
-          "at": "/request/host"
-        },
-        "rail": {
-          "const": "hyperliquid"
-        }
-      }
+    "order_type": {
+     "first": [
+      "/input/action/orders/0/t/trigger/tpsl",
+      "/input/action/orders/0/t/limit/tif"
+     ],
+     "as": "lookup",
+     "table": "order_types"
     },
-    {
-      "when": {
-        "method": "POST",
-        "path": "/exchange",
-        "fields": [
-          {
-            "at": "/input/action/type",
-            "is": [
-              "order"
-            ]
-          }
-        ]
-      },
-      "refuse": "several orders in one request: send each on its own, so each is decided"
+    "amount_micro": {
+     "at": "/input/action/orders/0/p",
+     "as": "micro",
+     "decimals": 0,
+     "times": "/input/action/orders/0/s"
     },
-    {
-      "when": {
-        "method": "POST",
-        "path": "/exchange",
-        "fields": [
-          {
-            "at": "/input/action/type",
-            "is": [
-              "cancel"
-            ]
-          }
-        ]
-      },
-      "operation": "order.cancel",
-      "resource": "order",
-      "parameters": {
-        "order": {
-          "at": "/input/action/cancels/0/o"
-        },
-        "venue": {
-          "at": "/request/host"
-        },
-        "rail": {
-          "const": "hyperliquid"
-        }
-      }
+    "quantity_micro": {
+     "at": "/input/action/orders/0/s",
+     "as": "micro",
+     "decimals": 0
     },
-    {
-      "when": {
-        "method": "POST",
-        "path": "/exchange",
-        "fields": [
-          {
-            "at": "/input/action/type",
-            "is": [
-              "cancelByCloid"
-            ]
-          }
-        ]
-      },
-      "operation": "order.cancel",
-      "resource": "order",
-      "parameters": {
-        "order": {
-          "at": "/input/action/cancels/0/cloid",
-          "as": "lower"
-        },
-        "venue": {
-          "at": "/request/host"
-        },
-        "rail": {
-          "const": "hyperliquid"
-        }
-      }
+    "limit_price_micro": {
+     "at": "/input/action/orders/0/p",
+     "as": "micro",
+     "decimals": 0
     },
-    {
-      "when": {
-        "method": "POST",
-        "path": "/exchange",
-        "fields": [
-          {
-            "at": "/input/action/type",
-            "is": [
-              "scheduleCancel"
-            ]
-          }
-        ]
-      },
-      "operation": "order.cancel",
-      "resource": "order",
-      "parameters": {
-        "order": {
-          "const": "all"
-        },
-        "venue": {
-          "at": "/request/host"
-        },
-        "rail": {
-          "const": "hyperliquid"
-        }
-      }
+    "trigger_price_micro": {
+     "at": "/input/action/orders/0/t/trigger/triggerPx",
+     "as": "micro",
+     "decimals": 0,
+     "default": "0",
+     "or_zero": true
     },
-    {
-      "when": {
-        "method": "POST",
-        "path": "/exchange",
-        "fields": [
-          {
-            "at": "/input/action/type",
-            "is": [
-              "modify",
-              "batchModify"
-            ]
-          }
-        ]
-      },
-      "refuse": "modifying an order changes it out of sight: cancel it and place a new one"
+    "reduce_only": {
+     "at": "/input/action/orders/0/r",
+     "as": "lookup",
+     "table": "yes_no",
+     "default": "false"
     },
-    {
-      "when": {
-        "method": "POST",
-        "path": "/exchange",
-        "fields": [
-          {
-            "at": "/input/action/type",
-            "is": [
-              "twapOrder"
-            ]
-          }
-        ]
-      },
-      "refuse": "a TWAP order's price is not stated"
+    "currency": {
+     "at": "/input/action/orders/0/a",
+     "as": "lookup",
+     "table": "quotes"
     },
-    {
-      "when": {
-        "method": "POST",
-        "path": "/exchange",
-        "fields": [
-          {
-            "at": "/input/action/type",
-            "is": [
-              "updateLeverage",
-              "updateIsolatedMargin",
-              "topUpIsolatedOnlyMargin"
-            ]
-          }
-        ]
-      },
-      "refuse": "leverage and margin are the owner's to change"
+    "builder": {
+     "at": "/input/action/builder/b",
+     "as": "lower",
+     "default": "none"
     },
-    {
-      "when": {
-        "method": "POST",
-        "path": "/exchange",
-        "fields": [
-          {
-            "at": "/input/action/type",
-            "is": [
-              "usdSend",
-              "spotSend",
-              "withdraw3",
-              "sendAsset",
-              "usdClassTransfer",
-              "vaultTransfer",
-              "subAccountTransfer",
-              "subAccountSpotTransfer",
-              "cDeposit",
-              "cWithdraw",
-              "tokenDelegate"
-            ]
-          }
-        ]
-      },
-      "refuse": "moving funds out of the trading account is not typed"
+    "builder_fee": {
+     "at": "/input/action/builder/f",
+     "default": "0"
     },
-    {
-      "when": {
-        "method": "POST",
-        "path": "/exchange",
-        "fields": [
-          {
-            "at": "/input/action/type",
-            "is": [
-              "approveAgent",
-              "approveBuilderFee",
-              "setReferrer",
-              "createSubAccount",
-              "convertToMultiSigUser",
-              "evmUserModify",
-              "createVault",
-              "vaultModify",
-              "vaultDistribute"
-            ]
-          }
-        ]
-      },
-      "refuse": "account control (agents, builder fees, sub-accounts, multi-sig) is the owner's"
+    "grouping": {
+     "at": "/input/action/grouping",
+     "default": "na"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
     }
-  ]
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "order"
+      ]
+     }
+    ]
+   },
+   "operation": "order.place",
+   "resource": "symbol",
+   "parameters": {
+    "symbol": {
+     "at": "/input/action/orders/0/a",
+     "as": "lookup",
+     "table": "assets"
+    },
+    "orders": {
+     "each": "/input/action/orders",
+     "fields": {
+      "symbol": {
+       "at": "/item/a",
+       "as": "lookup",
+       "table": "assets"
+      },
+      "side": {
+       "at": "/item/b",
+       "as": "lookup",
+       "table": "sides"
+      },
+      "order_type": {
+       "first": [
+        "/item/t/trigger/tpsl",
+        "/item/t/limit/tif"
+       ],
+       "as": "lookup",
+       "table": "order_types"
+      },
+      "amount_micro": {
+       "at": "/item/p",
+       "as": "micro",
+       "decimals": 0,
+       "times": "/item/s"
+      },
+      "quantity_micro": {
+       "at": "/item/s",
+       "as": "micro",
+       "decimals": 0
+      },
+      "limit_price_micro": {
+       "at": "/item/p",
+       "as": "micro",
+       "decimals": 0
+      },
+      "trigger_price_micro": {
+       "at": "/item/t/trigger/triggerPx",
+       "as": "micro",
+       "decimals": 0,
+       "default": "0",
+       "or_zero": true
+      },
+      "reduce_only": {
+       "at": "/item/r",
+       "as": "lookup",
+       "table": "yes_no",
+       "default": "false"
+      },
+      "currency": {
+       "at": "/item/a",
+       "as": "lookup",
+       "table": "quotes"
+      }
+     }
+    },
+    "amount_micro": {
+     "sum": [
+      "orders",
+      "amount_micro"
+     ]
+    },
+    "builder": {
+     "at": "/input/action/builder/b",
+     "as": "lower",
+     "default": "none"
+    },
+    "builder_fee": {
+     "at": "/input/action/builder/f",
+     "default": "0"
+    },
+    "grouping": {
+     "at": "/input/action/grouping",
+     "default": "na"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "modify"
+      ]
+     }
+    ]
+   },
+   "operation": "order.place",
+   "resource": "symbol",
+   "parameters": {
+    "symbol": {
+     "at": "/input/action/order/a",
+     "as": "lookup",
+     "table": "assets"
+    },
+    "side": {
+     "at": "/input/action/order/b",
+     "as": "lookup",
+     "table": "sides"
+    },
+    "order_type": {
+     "first": [
+      "/input/action/order/t/trigger/tpsl",
+      "/input/action/order/t/limit/tif"
+     ],
+     "as": "lookup",
+     "table": "order_types"
+    },
+    "amount_micro": {
+     "at": "/input/action/order/p",
+     "as": "micro",
+     "decimals": 0,
+     "times": "/input/action/order/s"
+    },
+    "quantity_micro": {
+     "at": "/input/action/order/s",
+     "as": "micro",
+     "decimals": 0
+    },
+    "limit_price_micro": {
+     "at": "/input/action/order/p",
+     "as": "micro",
+     "decimals": 0
+    },
+    "trigger_price_micro": {
+     "at": "/input/action/order/t/trigger/triggerPx",
+     "as": "micro",
+     "decimals": 0,
+     "default": "0",
+     "or_zero": true
+    },
+    "reduce_only": {
+     "at": "/input/action/order/r",
+     "as": "lookup",
+     "table": "yes_no",
+     "default": "false"
+    },
+    "currency": {
+     "at": "/input/action/order/a",
+     "as": "lookup",
+     "table": "quotes"
+    },
+    "replaces": {
+     "at": "/input/action/oid"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "batchModify"
+      ]
+     }
+    ]
+   },
+   "operation": "order.place",
+   "resource": "symbol",
+   "parameters": {
+    "symbol": {
+     "at": "/input/action/modifies/0/order/a",
+     "as": "lookup",
+     "table": "assets"
+    },
+    "orders": {
+     "each": "/input/action/modifies",
+     "fields": {
+      "symbol": {
+       "at": "/item/order/a",
+       "as": "lookup",
+       "table": "assets"
+      },
+      "side": {
+       "at": "/item/order/b",
+       "as": "lookup",
+       "table": "sides"
+      },
+      "order_type": {
+       "first": [
+        "/item/order/t/trigger/tpsl",
+        "/item/order/t/limit/tif"
+       ],
+       "as": "lookup",
+       "table": "order_types"
+      },
+      "amount_micro": {
+       "at": "/item/order/p",
+       "as": "micro",
+       "decimals": 0,
+       "times": "/item/order/s"
+      },
+      "quantity_micro": {
+       "at": "/item/order/s",
+       "as": "micro",
+       "decimals": 0
+      },
+      "limit_price_micro": {
+       "at": "/item/order/p",
+       "as": "micro",
+       "decimals": 0
+      },
+      "trigger_price_micro": {
+       "at": "/item/order/t/trigger/triggerPx",
+       "as": "micro",
+       "decimals": 0,
+       "default": "0",
+       "or_zero": true
+      },
+      "reduce_only": {
+       "at": "/item/order/r",
+       "as": "lookup",
+       "table": "yes_no",
+       "default": "false"
+      },
+      "currency": {
+       "at": "/item/order/a",
+       "as": "lookup",
+       "table": "quotes"
+      },
+      "replaces": {
+       "at": "/item/oid"
+      }
+     }
+    },
+    "amount_micro": {
+     "sum": [
+      "orders",
+      "amount_micro"
+     ]
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "twapOrder"
+      ]
+     }
+    ]
+   },
+   "refuse": "a TWAP states no price, so its value can't be read: send timed orders with a price instead"
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "cancel"
+      ]
+     }
+    ]
+   },
+   "operation": "order.cancel",
+   "resource": "order",
+   "parameters": {
+    "order": {
+     "at": "/input/action/cancels/0/o"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "cancelByCloid"
+      ]
+     }
+    ]
+   },
+   "operation": "order.cancel",
+   "resource": "order",
+   "parameters": {
+    "order": {
+     "at": "/input/action/cancels/0/cloid",
+     "as": "lower"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "scheduleCancel"
+      ]
+     }
+    ]
+   },
+   "operation": "order.cancel",
+   "resource": "order",
+   "parameters": {
+    "order": {
+     "const": "all"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "twapCancel"
+      ]
+     }
+    ]
+   },
+   "operation": "order.cancel",
+   "resource": "order",
+   "parameters": {
+    "order": {
+     "at": "/input/action/t"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "noop"
+      ]
+     }
+    ]
+   },
+   "operation": "order.cancel",
+   "resource": "order",
+   "parameters": {
+    "order": {
+     "const": "nonce"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "updateLeverage"
+      ]
+     }
+    ]
+   },
+   "operation": "position.leverage",
+   "resource": "symbol",
+   "parameters": {
+    "symbol": {
+     "at": "/input/action/asset",
+     "as": "lookup",
+     "table": "assets"
+    },
+    "leverage": {
+     "at": "/input/action/leverage",
+     "as": "count"
+    },
+    "margin": {
+     "at": "/input/action/isCross",
+     "as": "lookup",
+     "table": "margin_modes"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "topUpIsolatedOnlyMargin"
+      ]
+     }
+    ]
+   },
+   "operation": "position.leverage",
+   "resource": "symbol",
+   "parameters": {
+    "symbol": {
+     "at": "/input/action/asset",
+     "as": "lookup",
+     "table": "assets"
+    },
+    "leverage": {
+     "at": "/input/action/leverage"
+    },
+    "margin": {
+     "const": "isolated"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "updateIsolatedMargin"
+      ]
+     }
+    ]
+   },
+   "operation": "position.margin",
+   "resource": "symbol",
+   "parameters": {
+    "symbol": {
+     "at": "/input/action/asset",
+     "as": "lookup",
+     "table": "assets"
+    },
+    "side": {
+     "at": "/input/action/isBuy",
+     "as": "lookup",
+     "table": "sides"
+    },
+    "change_micro": {
+     "at": "/input/action/ntli"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "usdSend"
+      ]
+     }
+    ]
+   },
+   "operation": "token.transfer",
+   "resource": "recipient",
+   "parameters": {
+    "chain": {
+     "const": "hyperliquid"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    },
+    "token": {
+     "const": "USDC"
+    },
+    "recipient": {
+     "at": "/input/action/destination",
+     "as": "lower"
+    },
+    "amount_micro": {
+     "at": "/input/action/amount",
+     "as": "micro",
+     "decimals": 0
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "spotSend"
+      ]
+     }
+    ]
+   },
+   "operation": "token.transfer",
+   "resource": "recipient",
+   "parameters": {
+    "chain": {
+     "const": "hyperliquid"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    },
+    "token": {
+     "at": "/input/action/token",
+     "as": "lookup",
+     "table": "tokens"
+    },
+    "recipient": {
+     "at": "/input/action/destination",
+     "as": "lower"
+    },
+    "amount_micro": {
+     "at": "/input/action/amount",
+     "as": "micro",
+     "decimals": 0
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "withdraw3"
+      ]
+     }
+    ]
+   },
+   "operation": "token.transfer",
+   "resource": "recipient",
+   "parameters": {
+    "chain": {
+     "const": "hyperliquid"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    },
+    "token": {
+     "const": "USDC"
+    },
+    "route": {
+     "const": "withdraw"
+    },
+    "recipient": {
+     "at": "/input/action/destination",
+     "as": "lower"
+    },
+    "amount_micro": {
+     "at": "/input/action/amount",
+     "as": "micro",
+     "decimals": 0
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "sendAsset"
+      ]
+     }
+    ]
+   },
+   "operation": "token.transfer",
+   "resource": "recipient",
+   "parameters": {
+    "chain": {
+     "const": "hyperliquid"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    },
+    "token": {
+     "at": "/input/action/token",
+     "as": "lookup",
+     "table": "tokens"
+    },
+    "recipient": {
+     "at": "/input/action/destination",
+     "as": "lower"
+    },
+    "amount_micro": {
+     "at": "/input/action/amount",
+     "as": "micro",
+     "decimals": 0
+    },
+    "source_dex": {
+     "at": "/input/action/sourceDex",
+     "default": "perps"
+    },
+    "destination_dex": {
+     "at": "/input/action/destinationDex",
+     "default": "perps"
+    },
+    "from_sub_account": {
+     "at": "/input/action/fromSubAccount",
+     "default": "none",
+     "as": "lower"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "vaultTransfer"
+      ]
+     },
+     {
+      "at": "/input/action/isDeposit",
+      "is": [
+       true
+      ]
+     }
+    ]
+   },
+   "operation": "token.transfer",
+   "resource": "recipient",
+   "parameters": {
+    "chain": {
+     "const": "hyperliquid"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    },
+    "token": {
+     "const": "USDC"
+    },
+    "route": {
+     "const": "vault"
+    },
+    "recipient": {
+     "at": "/input/action/vaultAddress",
+     "as": "lower"
+    },
+    "amount_micro": {
+     "at": "/input/action/usd",
+     "as": "micro",
+     "decimals": 6
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "vaultTransfer"
+      ]
+     }
+    ]
+   },
+   "operation": "funds.move",
+   "resource": "kind",
+   "parameters": {
+    "kind": {
+     "const": "vault_withdraw"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    },
+    "counterparty": {
+     "at": "/input/action/vaultAddress",
+     "as": "lower"
+    },
+    "amount": {
+     "at": "/input/action/usd"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "usdClassTransfer"
+      ]
+     }
+    ]
+   },
+   "operation": "funds.move",
+   "resource": "kind",
+   "parameters": {
+    "kind": {
+     "at": "/input/action/toPerp",
+     "as": "lookup",
+     "table": "class_moves"
+    },
+    "amount": {
+     "at": "/input/action/amount"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "subAccountTransfer"
+      ]
+     },
+     {
+      "at": "/input/action/isDeposit",
+      "is": [
+       true
+      ]
+     }
+    ]
+   },
+   "operation": "funds.move",
+   "resource": "kind",
+   "parameters": {
+    "kind": {
+     "const": "sub_account_deposit"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    },
+    "counterparty": {
+     "at": "/input/action/subAccountUser",
+     "as": "lower"
+    },
+    "amount": {
+     "at": "/input/action/usd"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "subAccountTransfer"
+      ]
+     }
+    ]
+   },
+   "operation": "funds.move",
+   "resource": "kind",
+   "parameters": {
+    "kind": {
+     "const": "sub_account_withdraw"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    },
+    "counterparty": {
+     "at": "/input/action/subAccountUser",
+     "as": "lower"
+    },
+    "amount": {
+     "at": "/input/action/usd"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "subAccountSpotTransfer"
+      ]
+     },
+     {
+      "at": "/input/action/isDeposit",
+      "is": [
+       true
+      ]
+     }
+    ]
+   },
+   "operation": "funds.move",
+   "resource": "kind",
+   "parameters": {
+    "kind": {
+     "const": "sub_account_deposit"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    },
+    "counterparty": {
+     "at": "/input/action/subAccountUser",
+     "as": "lower"
+    },
+    "token": {
+     "at": "/input/action/token",
+     "as": "lookup",
+     "table": "tokens"
+    },
+    "amount": {
+     "at": "/input/action/amount"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "subAccountSpotTransfer"
+      ]
+     }
+    ]
+   },
+   "operation": "funds.move",
+   "resource": "kind",
+   "parameters": {
+    "kind": {
+     "const": "sub_account_withdraw"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    },
+    "counterparty": {
+     "at": "/input/action/subAccountUser",
+     "as": "lower"
+    },
+    "token": {
+     "at": "/input/action/token",
+     "as": "lookup",
+     "table": "tokens"
+    },
+    "amount": {
+     "at": "/input/action/amount"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "tokenDelegate"
+      ]
+     },
+     {
+      "at": "/input/action/isUndelegate",
+      "is": [
+       true
+      ]
+     }
+    ]
+   },
+   "operation": "funds.move",
+   "resource": "kind",
+   "parameters": {
+    "kind": {
+     "const": "stake_undelegate"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    },
+    "counterparty": {
+     "at": "/input/action/validator",
+     "as": "lower"
+    },
+    "amount": {
+     "at": "/input/action/wei"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "tokenDelegate"
+      ]
+     }
+    ]
+   },
+   "operation": "funds.move",
+   "resource": "kind",
+   "parameters": {
+    "kind": {
+     "const": "stake_delegate"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    },
+    "counterparty": {
+     "at": "/input/action/validator",
+     "as": "lower"
+    },
+    "amount": {
+     "at": "/input/action/wei"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "cDeposit"
+      ]
+     }
+    ]
+   },
+   "operation": "funds.move",
+   "resource": "kind",
+   "parameters": {
+    "kind": {
+     "const": "stake_deposit"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    },
+    "amount": {
+     "at": "/input/action/wei"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "cWithdraw"
+      ]
+     }
+    ]
+   },
+   "operation": "funds.move",
+   "resource": "kind",
+   "parameters": {
+    "kind": {
+     "const": "stake_withdraw"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    },
+    "amount": {
+     "at": "/input/action/wei"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "approveAgent"
+      ]
+     }
+    ]
+   },
+   "operation": "account.change",
+   "resource": "kind",
+   "parameters": {
+    "kind": {
+     "const": "approveAgent"
+    },
+    "agent": {
+     "at": "/input/action/agentAddress",
+     "as": "lower"
+    },
+    "agent_name": {
+     "at": "/input/action/agentName",
+     "default": "none"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "is": [
+       "approveBuilderFee"
+      ]
+     }
+    ]
+   },
+   "operation": "account.change",
+   "resource": "kind",
+   "parameters": {
+    "kind": {
+     "const": "approveBuilderFee"
+    },
+    "builder": {
+     "at": "/input/action/builder",
+     "as": "lower"
+    },
+    "max_fee_rate": {
+     "at": "/input/action/maxFeeRate"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    }
+   }
+  },
+  {
+   "when": {
+    "method": "POST",
+    "path": "/exchange",
+    "fields": [
+     {
+      "at": "/input/action/type",
+      "matches": "[A-Za-z0-9]{1,64}"
+     }
+    ]
+   },
+   "operation": "account.change",
+   "resource": "kind",
+   "parameters": {
+    "kind": {
+     "at": "/input/action/type"
+    },
+    "account": {
+     "at": "/input/vaultAddress",
+     "default": "main",
+     "as": "lower"
+    },
+    "venue": {
+     "at": "/request/host"
+    },
+    "rail": {
+     "const": "hyperliquid"
+    }
+   }
+  }
+ ]
 }

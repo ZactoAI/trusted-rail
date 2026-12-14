@@ -199,14 +199,15 @@ fn signing_blind_or_something_else_is_refused() {
     let mut elsewhere: Value = serde_json::from_str(&privy).unwrap();
     elsewhere["params"]["typed_data"]["message"]["source"] = "c".into();
     assert!(refused(sign("auth.privy.io", PRIVY_RPC, &elsewhere.to_string())).contains("neither"));
-    // A user-signed action: a withdrawal.
+    // A user-signed action that names no network.
     let withdraw = serde_json::json!({"method": "eth_signTypedData_v4", "params": {"typed_data": {
         "domain": {"name": "HyperliquidSignTransaction", "version": "1", "chainId": 421614,
                    "verifyingContract": "0x0000000000000000000000000000000000000000"},
         "primary_type": "HyperliquidTransaction:Withdraw",
         "message": {"destination": "0xabc", "amount": "1000", "time": 1}}}});
     assert!(
-        refused(sign("auth.privy.io", PRIVY_RPC, &withdraw.to_string())).contains("withdrawal")
+        refused(sign("auth.privy.io", PRIVY_RPC, &withdraw.to_string()))
+            .contains("chain: not in the request")
     );
     // The same through a JSON-RPC signer.
     let rpc = serde_json::json!({"jsonrpc": "2.0", "id": 1, "method": "eth_signTypedData_v4",
@@ -304,5 +305,78 @@ fn a_signature_for_testnet_is_a_testnet_order() {
             assert_eq!(a.parameters["venue"], "api.hyperliquid.xyz");
         }
         other => panic!("{other:?}"),
+    }
+}
+
+/// A user-signed action is typed from its message, as the /exchange request it
+/// signs, on the network its hyperliquidChain names.
+#[test]
+fn user_signed_actions_are_typed_from_their_message() {
+    let signed = |primary: &str, message: Value| {
+        let body = serde_json::json!({"method": "eth_signTypedData_v4", "params": {"typed_data": {
+            "domain": {"name": "HyperliquidSignTransaction", "version": "1", "chainId": 421614,
+                       "verifyingContract": "0x0000000000000000000000000000000000000000"},
+            "primary_type": format!("HyperliquidTransaction:{primary}"),
+            "message": message}}});
+        match sign("auth.privy.io", PRIVY_RPC, &body.to_string()) {
+            Typed::Money(a) => (a.operation, a.resource, a.parameters),
+            other => panic!("{primary}: expected money, got {other:?}"),
+        }
+    };
+    let to = "0x70f88b05fd0a80cc8f6742981668664017fe41a5";
+    let (op, resource, p) = signed(
+        "SpotSend",
+        serde_json::json!({"hyperliquidChain": "Testnet",
+        "destination": to, "token": "USDC:0xeb62eee3685fc4c43992febcd9e75443", "amount": "20", "time": 1}),
+    );
+    assert_eq!((op.as_str(), resource.as_str()), ("token.transfer", to));
+    assert_eq!(
+        (
+            p["chain"].clone(),
+            p["token"].clone(),
+            p["amount_micro"].clone(),
+            p["venue"].clone()
+        ),
+        (
+            serde_json::json!("hyperliquid-testnet"),
+            serde_json::json!("USDC"),
+            serde_json::json!(20_000_000),
+            serde_json::json!("api.hyperliquid-testnet.xyz")
+        )
+    );
+    let (op, _, p) = signed(
+        "UsdSend",
+        serde_json::json!({"hyperliquidChain": "Mainnet",
+        "destination": to, "amount": "1.5", "time": 1}),
+    );
+    assert_eq!(
+        (op.as_str(), p["chain"].clone()),
+        ("token.transfer", serde_json::json!("hyperliquid"))
+    );
+    for (primary, message, op, kind) in [
+        (
+            "UsdClassTransfer",
+            serde_json::json!({"hyperliquidChain": "Testnet", "amount": "20",
+            "toPerp": true, "nonce": 1}),
+            "funds.move",
+            "spot_to_perps",
+        ),
+        (
+            "ApproveAgent",
+            serde_json::json!({"hyperliquidChain": "Mainnet", "agentAddress": to,
+            "agentName": "bot", "nonce": 1}),
+            "account.change",
+            "approveAgent",
+        ),
+        (
+            "SendMultiSig",
+            serde_json::json!({"hyperliquidChain": "Mainnet",
+            "multiSigActionHash": "0xAB", "nonce": 1}),
+            "account.change",
+            "multiSig",
+        ),
+    ] {
+        let (o, resource, _) = signed(primary, message);
+        assert_eq!((o.as_str(), resource.as_str()), (op, kind), "{primary}");
     }
 }

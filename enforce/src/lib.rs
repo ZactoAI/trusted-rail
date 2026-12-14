@@ -970,11 +970,25 @@ fn apply(a: &Loaded, all: &Adapters, request: &Observed, mut doc: Value) -> Opti
         }
         let mut parameters = Map::new();
         for (name, source) in &action.parameters {
+            if source.sum.is_some() {
+                continue;
+            }
             match resolve(source, &doc, all, a) {
                 Ok(value) => {
                     parameters.insert(name.clone(), value);
                 }
                 Err(reason) => return Some(refused(a, &format!("{name}: {reason}"))),
+            }
+        }
+        for (name, source) in &action.parameters {
+            let Some([list, field]) = &source.sum else {
+                continue;
+            };
+            match sum(&parameters, list, field) {
+                Some(total) => {
+                    parameters.insert(name.clone(), Value::from(total));
+                }
+                None => return Some(refused(a, &format!("{name}: no sum of {list} {field}"))),
             }
         }
         let resource = action
@@ -1006,6 +1020,18 @@ fn apply(a: &Loaded, all: &Adapters, request: &Observed, mut doc: Value) -> Opti
     }
 }
 
+/// The whole-number `field` of every item of the list parameter `list`,
+/// added up; None when one is missing or the sum overflows.
+fn sum(parameters: &Map<String, Value>, list: &str, field: &str) -> Option<u64> {
+    parameters
+        .get(list)?
+        .as_array()?
+        .iter()
+        .try_fold(0u64, |total, item| {
+            total.checked_add(item.get(field)?.as_u64()?)
+        })
+}
+
 fn resolve(
     source: &spec::Source,
     doc: &Value,
@@ -1013,6 +1039,29 @@ fn resolve(
     a: &Loaded,
 ) -> Result<Value, String> {
     let at = |p: &String| doc.pointer(p).filter(|v| !v.is_null()).cloned();
+    if let Some(list) = &source.each {
+        let items = doc
+            .pointer(list)
+            .and_then(Value::as_array)
+            .filter(|items| !items.is_empty())
+            .ok_or("not a list in the request")?;
+        if items.len() > spec::MAX_ITEMS {
+            return Err(format!("more than {} items", spec::MAX_ITEMS));
+        }
+        let mut read = Vec::with_capacity(items.len());
+        for (i, item) in items.iter().enumerate() {
+            let mut doc = doc.clone();
+            doc["item"] = item.clone();
+            let mut fields = Map::new();
+            for (name, field) in &source.fields {
+                let value =
+                    resolve(field, &doc, all, a).map_err(|e| format!("item {i}, {name}: {e}"))?;
+                fields.insert(name.clone(), value);
+            }
+            read.push(Value::Object(fields));
+        }
+        return Ok(Value::Array(read));
+    }
     if source.convert == Some(Convert::TokenSymbol) && source.at.is_none() && source.first.is_none()
     {
         return convert_value(Convert::TokenSymbol, Value::Null, source, doc, all, a);
@@ -1125,7 +1174,11 @@ fn convert_value(
             (id, None) => return Err(format!("chain {id} has no known native token")),
         },
         Convert::Lookup => {
-            let key = text(&value)?;
+            // A flag (an order's side, reduce-only) is looked up by its text.
+            let key = match &value {
+                Value::Bool(flag) => flag.to_string(),
+                other => text(other)?,
+            };
             let table = source.table.as_deref().unwrap_or_default();
             match a.spec.tables.get(table).and_then(|t| t.get(&key)) {
                 Some(found) => Value::String(found.clone()),
@@ -1413,60 +1466,8 @@ fn check(adapter: spec::Adapter) -> Result<Loaded, String> {
             }
         }
         for (name, source) in &action.parameters {
-            let at = |e: &str| at(format!("parameter {name}: {e}"));
-            if !valid(name) {
-                return Err(at("not a usable name"));
-            }
-            let found = [
-                source.at.is_some(),
-                source.first.is_some(),
-                source.constant.is_some(),
-            ];
-            let found = found.iter().filter(|x| **x).count();
-            // A token's symbol is found from `token` alone.
-            let token_only = source.convert == Some(Convert::TokenSymbol) && found == 0;
-            if found != 1 && !token_only {
-                return Err(at("give exactly one of at, first and const"));
-            }
-            for p in source.at.iter().chain(source.first.iter().flatten()) {
-                pointer(p).map_err(|e| at(&e))?;
-            }
-            if source.constant.is_some() && source.default.is_some() {
-                return Err(at("a const has no default"));
-            }
-            match source.convert {
-                Some(Convert::Micro) if source.decimals.is_some() == source.token.is_some() => {
-                    return Err(at("micro needs exactly one of decimals and token"))
-                }
-                Some(Convert::TokenSymbol) if source.token.is_none() => {
-                    return Err(at("token_symbol needs token"))
-                }
-                _ if source.times.is_some() && source.convert != Some(Convert::Micro) => {
-                    return Err(at("times is for micro"))
-                }
-                Some(Convert::Lookup)
-                    if !source
-                        .table
-                        .as_ref()
-                        .is_some_and(|t| adapter.tables.contains_key(t)) =>
-                {
-                    return Err(at("lookup needs one of the adapter's tables"))
-                }
-                _ if source.table.is_some() && source.convert != Some(Convert::Lookup) => {
-                    return Err(at("table is for lookup"))
-                }
-                _ => {}
-            }
-            if let Some(p) = &source.times {
-                pointer(p).map_err(|e| at(&e))?;
-            }
-            if let Some(t) = &source.token {
-                pointer(&t.chain).map_err(|e| at(&e))?;
-                pointer(&t.address).map_err(|e| at(&e))?;
-            }
-            if source.decimals.is_some_and(|d| d > 36) {
-                return Err(at("too many decimals"));
-            }
+            check_source(name, source, &adapter, &action.parameters, false)
+                .map_err(|e| at(format!("parameter {name}: {e}")))?;
         }
     }
     Ok(Loaded {
@@ -1475,4 +1476,121 @@ fn check(adapter: spec::Adapter) -> Result<Loaded, String> {
         calls,
         spec: adapter,
     })
+}
+
+/// One parameter (or a field of a list's items): where its value is found
+/// and how it is read.
+fn check_source(
+    name: &str,
+    source: &spec::Source,
+    adapter: &spec::Adapter,
+    siblings: &BTreeMap<String, spec::Source>,
+    item: bool,
+) -> Result<(), String> {
+    let at = |e: &str| e.to_owned();
+    // A list's fields read the item at /item, as well as the request.
+    let pointer = |p: &str| {
+        if item && (p == "/item" || p.starts_with("/item/")) {
+            Ok(())
+        } else {
+            pointer(p)
+        }
+    };
+    if !valid(name) {
+        return Err(at("not a usable name"));
+    }
+    let plain = source.at.is_none()
+        && source.first.is_none()
+        && source.constant.is_none()
+        && source.default.is_none()
+        && source.convert.is_none()
+        && source.decimals.is_none()
+        && source.token.is_none()
+        && source.table.is_none()
+        && source.times.is_none()
+        && !source.or_zero;
+    if let Some(list) = &source.each {
+        if !plain || source.sum.is_some() {
+            return Err(at("a list is each and fields alone"));
+        }
+        pointer(list)?;
+        if source.fields.is_empty() {
+            return Err(at("a list needs fields"));
+        }
+        for (field, inner) in &source.fields {
+            if inner.sum.is_some() {
+                return Err(format!("{field}: a sum is a parameter of the action"));
+            }
+            check_source(field, inner, adapter, &source.fields, true)
+                .map_err(|e| format!("{field}: {e}"))?;
+        }
+        return Ok(());
+    }
+    if !source.fields.is_empty() {
+        return Err(at("fields are for each"));
+    }
+    if let Some([list, field]) = &source.sum {
+        if !plain {
+            return Err(at("a sum stands alone"));
+        }
+        let items = siblings
+            .get(list)
+            .filter(|s| s.each.is_some())
+            .ok_or_else(|| format!("{list} is not a list parameter"))?;
+        if !items.fields.contains_key(field) {
+            return Err(format!("{list} has no field {field}"));
+        }
+        return Ok(());
+    }
+    let found = [
+        source.at.is_some(),
+        source.first.is_some(),
+        source.constant.is_some(),
+    ];
+    let found = found.iter().filter(|x| **x).count();
+    // A token's symbol is found from `token` alone.
+    let token_only = source.convert == Some(Convert::TokenSymbol) && found == 0;
+    if found != 1 && !token_only {
+        return Err(at("give exactly one of at, first and const"));
+    }
+    for p in source.at.iter().chain(source.first.iter().flatten()) {
+        pointer(p).map_err(|e| at(&e))?;
+    }
+    if source.constant.is_some() && source.default.is_some() {
+        return Err(at("a const has no default"));
+    }
+    match source.convert {
+        Some(Convert::Micro) if source.decimals.is_some() == source.token.is_some() => {
+            return Err(at("micro needs exactly one of decimals and token"))
+        }
+        Some(Convert::TokenSymbol) if source.token.is_none() => {
+            return Err(at("token_symbol needs token"))
+        }
+        _ if source.times.is_some() && source.convert != Some(Convert::Micro) => {
+            return Err(at("times is for micro"))
+        }
+        Some(Convert::Lookup)
+            if !source
+                .table
+                .as_ref()
+                .is_some_and(|t| adapter.tables.contains_key(t)) =>
+        {
+            return Err(at("lookup needs one of the adapter's tables"))
+        }
+        _ if source.table.is_some() && source.convert != Some(Convert::Lookup) => {
+            return Err(at("table is for lookup"))
+        }
+        _ => {}
+    }
+    if let Some(p) = &source.times {
+        pointer(p).map_err(|e| at(&e))?;
+    }
+    if let Some(t) = &source.token {
+        pointer(&t.chain).map_err(|e| at(&e))?;
+        pointer(&t.address).map_err(|e| at(&e))?;
+    }
+    if source.decimals.is_some_and(|d| d > 36) {
+        return Err(at("too many decimals"));
+    }
+    Ok(())
 }

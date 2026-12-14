@@ -617,6 +617,26 @@ fn a_definition_that_does_not_check_out_is_refused_when_loaded() {
             r#"{"id": "a", "category": "payments", "input": "form", "hosts": ["h"], "actions": [{"operation": "payment", "refuse": "x", "resource": "r", "parameters": {"r": {"const": "x"}}}]}"#,
             "exactly one",
         ),
+        (
+            r#"{"id": "a", "category": "payments", "input": "form", "hosts": ["h"], "actions": [{"operation": "payment", "resource": "r", "parameters": {"r": {"const": "x"}, "l": {"each": "/input/l", "at": "/input/x", "fields": {"f": {"at": "/item/f"}}}}}]}"#,
+            "each and fields alone",
+        ),
+        (
+            r#"{"id": "a", "category": "payments", "input": "form", "hosts": ["h"], "actions": [{"operation": "payment", "resource": "r", "parameters": {"r": {"const": "x"}, "l": {"each": "/input/l", "fields": {}}}}]}"#,
+            "needs fields",
+        ),
+        (
+            r#"{"id": "a", "category": "payments", "input": "form", "hosts": ["h"], "actions": [{"operation": "payment", "resource": "r", "parameters": {"r": {"at": "/item/x"}}}]}"#,
+            "outside",
+        ),
+        (
+            r#"{"id": "a", "category": "payments", "input": "form", "hosts": ["h"], "actions": [{"operation": "payment", "resource": "r", "parameters": {"r": {"const": "x"}, "t": {"sum": ["r", "f"]}}}]}"#,
+            "not a list",
+        ),
+        (
+            r#"{"id": "a", "category": "payments", "input": "form", "hosts": ["h"], "actions": [{"operation": "payment", "resource": "r", "parameters": {"r": {"const": "x"}, "l": {"each": "/input/l", "fields": {"f": {"at": "/item/f"}}}, "t": {"sum": ["l", "g"]}}}]}"#,
+            "no field g",
+        ),
     ];
     for (adapter, expected) in cases {
         let err = Adapters::load(common, &[adapter])
@@ -985,5 +1005,58 @@ fn a_definition_with_a_bad_pattern_or_a_misplaced_times_is_refused() {
                 .err()
                 .unwrap_or_else(|| panic!("{definition} loaded"));
         assert!(err.contains(why), "{err}");
+    }
+}
+
+#[test]
+fn a_list_is_read_item_by_item_and_summed() {
+    let common = r#"{"categories": {"payments": {"name": "Payments"}}}"#;
+    let adapter = r#"{"id": "ex", "category": "payments", "input": "json", "hosts": ["ex.example"], "actions": [{
+        "operation": "payment", "resource": "to",
+        "parameters": {"to": {"const": "x"},
+                       "lines": {"each": "/input/lines", "fields": {
+                           "amount_micro": {"at": "/item/amount", "as": "micro", "decimals": 0},
+                           "what": {"at": "/item/what", "as": "lower"}}},
+                       "amount_micro": {"sum": ["lines", "amount_micro"]}}}]}"#;
+    let adapters = Adapters::load(common, &[adapter]).unwrap();
+    let typed = |body: &str| {
+        type_request(
+            &Observed {
+                method: "POST",
+                scheme: "https",
+                host: "ex.example",
+                port: 443,
+                path: "/pay",
+                query: "",
+                binary: "/usr/bin/python3",
+                headers: &[],
+                body: body.as_bytes(),
+            },
+            &adapters,
+        )
+    };
+    match typed(r#"{"lines": [{"amount": "1.5", "what": "A"}, {"amount": "2", "what": "B"}]}"#) {
+        Typed::Money(a) => {
+            assert_eq!(a.parameters["amount_micro"], 3_500_000);
+            assert_eq!(a.parameters["lines"][1]["what"], "b");
+        }
+        other => panic!("{other:?}"),
+    }
+    for (body, why) in [
+        (r#"{"lines": []}"#, "not a list"),
+        (r#"{"lines": [{"amount": "1"}]}"#, "item 0, what"),
+    ] {
+        match typed(body) {
+            Typed::Refused(r) => assert!(r.contains(why), "{body}: {r}"),
+            other => panic!("{body}: {other:?}"),
+        }
+    }
+    let many = format!(
+        r#"{{"lines": [{}]}}"#,
+        vec![r#"{"amount": "1", "what": "a"}"#; 65].join(",")
+    );
+    match typed(&many) {
+        Typed::Refused(r) => assert!(r.contains("more than 64"), "{r}"),
+        other => panic!("{other:?}"),
     }
 }

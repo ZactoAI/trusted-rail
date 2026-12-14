@@ -337,7 +337,22 @@ pub struct Source {
     /// For `count` and `micro`: allow zero.
     #[serde(default)]
     pub or_zero: bool,
+    /// A list: the array at this pointer, 1 to [`MAX_ITEMS`] items, each read
+    /// into an object of `fields`, whose pointers find the item at `/item`.
+    /// Several orders in one request are one action this way, decided whole.
+    #[serde(default)]
+    pub each: Option<String>,
+    /// For `each`: the fields of every item.
+    #[serde(default)]
+    pub fields: BTreeMap<String, Source>,
+    /// The sum of a whole-number field over a list parameter of the same
+    /// action: `[parameter, field]`.
+    #[serde(default)]
+    pub sum: Option<[String; 2]>,
 }
+
+/// The most items `each` reads.
+pub const MAX_ITEMS: usize = 64;
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -367,8 +382,8 @@ pub enum Convert {
     NativeSymbol,
     /// A selector as the name of one of `functions`, or as itself.
     Function,
-    /// The value's text looked up in the adapter's table named `table`;
-    /// refused if absent.
+    /// The value's text (a boolean's: `true` or `false`) looked up in the
+    /// adapter's table named `table`; refused if absent.
     Lookup,
 }
 

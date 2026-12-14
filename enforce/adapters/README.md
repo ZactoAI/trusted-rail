@@ -12,8 +12,9 @@ adapters/
   common.json                 categories, sensitive hosts by category, chains, tokens
   broker/alpaca.json          Alpaca orders (stocks, crypto in USD), cancels, closes
   exchange/binance.json       Binance spot orders in USDT and USDC (USD on Binance.US), cancels
-  exchange/hyperliquid.json   Hyperliquid perpetual orders in USDC, cancels
-  exchange/hyperliquid-testnet.json   the same on testnet, with its own asset numbers
+  exchange/hyperliquid.json   Hyperliquid: every action an account sends (generated)
+  exchange/hyperliquid-testnet.json   the same on testnet, with its own asset numbers (generated)
+  exchange/hyperliquid-user-signing.json   Hyperliquid's user-signed actions (generated)
   crypto/evm.json             signed EVM transactions, on any RPC host
   crypto/privy.json           Privy: sign-in passes, other signing refused (Hyperliquid: below)
   payments/stripe.json        Stripe transfers, payouts, refunds
@@ -25,7 +26,7 @@ adapters/
 | Category | ISIC Rev.5 | Built | Next | Actions |
 |---|---|---|---|---|
 | `crypto` | 6619 | `evm` | Solana, Bitcoin; custodian signing (Privy, Turnkey, CDP); signed orders and permits (Permit2, CoW Swap, 0x) | `token.transfer`, `token.approve`, `contract.call`, `sign.typed_data` |
-| `exchange` | 6611, 6612 | `binance` (spot), `hyperliquid` and `hyperliquid-testnet` (perpetuals); sensitive hosts (futures, Binance's testnets, WebSocket APIs, Coinbase, Kraken, Bybit, OKX) | OKX, Bybit, Coinbase, Kraken; Binance futures | `order.place`, `order.cancel`; withdrawals as `token.transfer` |
+| `exchange` | 6611, 6612 | `binance` (spot), `hyperliquid` and `hyperliquid-testnet` (every action: perpetuals, spot, builder dexes, transfers, account changes); sensitive hosts (futures, Binance's testnets, WebSocket APIs, Coinbase, Kraken, Bybit, OKX) | OKX, Bybit, Coinbase, Kraken; Binance futures | `order.place`, `order.cancel`, `position.leverage`, `position.margin`; withdrawals and transfers as `token.transfer`; moves within an account as `funds.move`; account control and settings as `account.change` |
 | `broker` | 6612 | `alpaca`; sensitive hosts (Alpaca Broker API, Tradier, tastytrade, Schwab, IBKR, Robinhood) | IBKR, Tradier | `order.place`, `order.cancel`, `position.close`; cash out as `payment` |
 | `bank` | 641 | Sensitive hosts only (Wise) | Plaid Transfer, Modern Treasury, open banking | `payment` |
 | `payments` | 6619 | `stripe`, `x402`, `x402-v1`; sensitive hosts (PayPal, Square, Adyen) | PayPal, Square, Adyen; card authorization | `payment`, `refund`, `x402.pay`, `card.spend` |
@@ -84,15 +85,22 @@ For a transaction, `input` is `{"method", "chain_id", "from", "to", "value", "da
 | `pass` | `true`: let what matches through as an ordinary request, as for a query sent by `POST`. Or: |
 | `operation`, `resource` | The action, and which of its parameters is the resource |
 | `require` | `[{at, in, case, reason}]`, `[{at, matches, reason}]` (text that matches the regular expression, whole; at most 256 characters, linear-time, ASCII) or `[{same: [a, b], case, reason}]`: refused with `reason` unless it holds |
-| `parameters` | Name → source. A source is one of `at` (a JSON pointer), `first` (the first pointer with a value) or `const`, with an optional `default`, and `as` |
+| `parameters` | Name → source. A source is one of `at` (a JSON pointer), `first` (the first pointer with a value) or `const`, with an optional `default`, and `as`; or a list (`each`); or a `sum` |
 
 `as` reads the value: `text` (the default), `lower`, `count` (a positive whole number),
-`lookup` (the value's text in the adapter's table named `table`; refused if absent),
+`lookup` (the value's text, a boolean's `true` or `false`, in the adapter's table named
+`table`; refused if absent),
 `micro` (millionths, from whole or decimal text in units of `decimals` or of the `token`'s,
 rounded up), `token_symbol` (from `token` alone), `chain_name`, `native_symbol`, `function`.
 `times` (a pointer, `micro` only) multiplies by the decimal there, as a quantity times a price,
 rounding the product up. `or_zero` allows zero for `count` and `micro`. A value that is missing or cannot be read refuses
 the request; nothing is guessed.
+
+A list reads an array, so several things in one request (orders, say) are one action, decided
+whole: `{"each": "<pointer>", "fields": {name: source}}` reads each of its 1 to 64 items into
+an object of `fields`, whose pointers find the item at `/item`. `{"sum": [list, field]}` is the
+sum of a whole-number field over a list parameter of the same action, such as the total value
+of the orders.
 
 ## `broker/alpaca.json`
 
@@ -118,24 +126,32 @@ so its writes are refused as a sensitive host.
 
 ## `exchange/hyperliquid.json`
 
-Hyperliquid's API on mainnet (`api.hyperliquid.xyz`), perpetuals. An `order` action with one
-order becomes `order.place` on the perpetual its asset number names (table `perps`, from the
-exchange's `meta`; its numbers only ever grow, delisted ones included), with `side`,
-`amount_micro` = price × size in USDC, `quantity_micro`, `limit_price_micro` and `account` (the
-`vaultAddress`, or `main`). Every Hyperliquid order has a limit price, market orders included
-(they are IOC limits), so the value is always stated. Refused: several orders in one request
-(each must be decided), take-profit and stop-loss groupings, a builder fee (it pays a third
-party), a market trigger order, a TWAP, spot assets (numbers from 10000, not in the table),
-modifying an order, leverage and margin changes, moving funds out, and account control (agents,
-builder fees, sub-accounts, multi-sig). `cancel`, `cancelByCloid` and `scheduleCancel` are
-`order.cancel`; `POST /info` (reads) passes. To regenerate the table:
-`curl -s -X POST https://api.hyperliquid.xyz/info -d '{"type":"meta"}'`, index → lower-case name.
+Hyperliquid's API on mainnet (`api.hyperliquid.xyz`). **Every action an account can send is
+typed**, so a mandate decides it; only a TWAP is refused, since it states no price and so its
+value can't be read (an agent sends timed orders with a price instead). `POST /info` (reads)
+passes. Generated, with `hyperliquid-testnet.json` and `hyperliquid-user-signing.json`, by
+`scripts/hyperliquid_adapters.py` from each network's `/info` (`meta`, `spotMeta`, `perpDexs`
+and every builder dex's `meta`): edit the script, not the JSON.
+
+| Action | Typed as |
+|---|---|
+| `order` with one order, `modify` | `order.place` on the asset its number names (table `assets`: perpetuals, spot pairs from 10000 as `base/quote`, builder dexes' perpetuals from 100000 as `dex:coin`; the numbers only ever grow), with `side`, `order_type` (`limit`, `ioc`, `post_only`, `market`, `take_profit`, `stop_loss`), `amount_micro` = price × size in the asset's quote `currency`, `quantity_micro`, `limit_price_micro`, `trigger_price_micro`, `reduce_only` (`yes` / `no`), `builder` and `builder_fee`, `grouping`, `account` (the `vaultAddress`, or `main`); a modify adds `replaces` |
+| `order` with several, `batchModify` | one `order.place`: `orders` lists each as above, `amount_micro` is their total, the resource is the first one's symbol |
+| `cancel`, `cancelByCloid`, `scheduleCancel`, `twapCancel`, `noop` | `order.cancel` |
+| `updateLeverage`, `topUpIsolatedOnlyMargin` | `position.leverage` (`leverage`, `margin` `cross` / `isolated`) |
+| `updateIsolatedMargin` | `position.margin` (`side`, `change_micro`) |
+| `usdSend`, `spotSend`, `withdraw3`, `sendAsset`, a vault deposit | `token.transfer` on chain `hyperliquid`: `token` (spot tokens by name, from `NAME:tokenId`), `recipient`, `amount_micro` |
+| `usdClassTransfer`, sub-account transfers, a vault withdrawal, staking (`tokenDelegate`, `cDeposit`, `cWithdraw`) | `funds.move`, its `kind` the move (`spot_to_perps`, `sub_account_deposit`, `vault_withdraw`, `stake_delegate`, …) |
+| anything else: `approveAgent`, `approveBuilderFee`, `createSubAccount`, `convertToMultiSigUser`, `multiSig`, `setReferrer`, deploys, validator actions, settings | `account.change`, its `kind` the action's type (`approveAgent` adds `agent`, `approveBuilderFee` `builder` and `max_fee_rate`) |
+
+Every Hyperliquid order has a limit price, market orders included (they are IOC limits, and a
+market trigger's price is its slippage limit), so an order's value is always stated.
 
 `exchange/hyperliquid-testnet.json` is the same adapter for testnet
-(`api.hyperliquid-testnet.xyz`), which numbers its assets differently: only its host and its
-table differ (a test holds the two to that), so an order there is typed the same way, with the
-testnet host as its `venue`. A mandate that lists venues tells the two networks apart by it.
-Its table comes from the same request to the testnet host.
+(`api.hyperliquid-testnet.xyz`), which numbers its assets differently: only its host, its chain
+name (`hyperliquid-testnet`) and its tables differ (a test holds the two to that), so an action
+there is typed the same way, with the testnet host as its `venue`. A mandate that lists venues
+tells the two networks apart by it.
 
 ## Signing a hash of a payload
 
@@ -171,9 +187,12 @@ SDK's `action_hash` (the action in msgpack, the nonce, the vault, the expiry, ke
 is typed as a `POST` to `api.hyperliquid.xyz/exchange` by `exchange/hyperliquid.json`. A testnet
 action (`source` `b`) is typed as the same `POST` to `api.hyperliquid-testnet.xyz` (the
 action's own `as_request`), by `exchange/hyperliquid-testnet.json`; the source is signed with
-the hash, so a signature for one network is no use on the other. Any other source is refused, and `exchange/hyperliquid-user-signing.json` refuses
-Hyperliquid's user-signed actions (`HyperliquidSignTransaction`: withdrawals, transfers,
-approving agents). The `/exchange` request is checked again when it is sent.
+the hash, so a signature for one network is no use on the other. Any other source is refused.
+Hyperliquid's user-signed actions (`HyperliquidSignTransaction`: transfers, withdrawals, spot
+and perps moves, staking, agents, builder fees, multi-sig) carry their fields in the message
+itself, so `exchange/hyperliquid-user-signing.json` types each from its message as the
+`/exchange` request it signs, on the network its `hyperliquidChain` names. The `/exchange`
+request is checked again when it is sent.
 
 ## `exchange/binance.json`
 

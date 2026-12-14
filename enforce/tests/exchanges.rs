@@ -90,39 +90,138 @@ fn a_hyperliquid_order_is_its_price_times_its_size_on_the_named_perpetual() {
 }
 
 #[test]
-fn hyperliquid_orders_it_cannot_value_and_account_changes_are_refused() {
-    let order =
-        json!({"a": 0, "b": true, "p": "1", "s": "1", "r": false, "t": {"limit": {"tif": "Gtc"}}});
-    let two = json!({"type": "order", "orders": [order, order], "grouping": "na"});
-    assert!(refused(exchange(two)).contains("several orders"));
-    let mut grouped = hl_order(order.clone());
-    grouped["grouping"] = json!("normalTpsl");
-    assert!(refused(exchange(grouped)).contains("take-profit"));
-    let mut builder = hl_order(order.clone());
-    builder["builder"] = json!({"b": "0xabc", "f": 10});
-    assert!(refused(exchange(builder)).contains("third party"));
-    let mut market_trigger = order.clone();
-    market_trigger["t"] = json!({"trigger": {"isMarket": true, "triggerPx": "1", "tpsl": "tp"}});
-    assert!(refused(exchange(hl_order(market_trigger))).contains("not stated"));
-    // Spot (10000 and up) and unknown assets are not in the table.
-    let mut spot = order.clone();
-    spot["a"] = json!(10_107);
-    assert!(refused(exchange(hl_order(spot))).contains("perps table"));
-    for (kind, why) in [
-        ("withdraw3", "moving funds"),
-        ("usdSend", "moving funds"),
-        ("approveAgent", "account control"),
-        ("updateLeverage", "leverage"),
-        ("modify", "cancel it"),
-        ("twapOrder", "not stated"),
-        ("somethingNew", "not one of its actions"),
-    ] {
-        let reason = refused(exchange(json!({"type": kind})));
-        assert!(
-            reason.starts_with("hyperliquid: ") && reason.contains(why),
-            "{kind}: {reason}"
+fn every_hyperliquid_action_is_typed() {
+    let order = json!({"a": 0, "b": true, "p": "100", "s": "2", "r": false, "t": {"limit": {"tif": "Gtc"}}});
+    // Several orders are one action: each is listed, and their total is its value.
+    let mut sell = order.clone();
+    sell["b"] = json!(false);
+    sell["r"] = json!(true);
+    sell["t"] = json!({"trigger": {"isMarket": true, "triggerPx": "90", "tpsl": "sl"}});
+    let two = json!({"type": "order", "orders": [order, sell], "grouping": "normalTpsl",
+                     "builder": {"b": "0xABC", "f": 10}});
+    let (op, resource, p) = money(exchange(two));
+    assert_eq!((op.as_str(), resource.as_str()), ("order.place", "btc"));
+    assert_eq!(p["amount_micro"], json!(400_000_000));
+    assert_eq!(p["orders"][0]["side"], json!("buy"));
+    assert_eq!(p["orders"][1]["side"], json!("sell"));
+    assert_eq!(p["orders"][1]["reduce_only"], json!("yes"));
+    assert_eq!(p["orders"][1]["order_type"], json!("stop_loss"));
+    assert_eq!(p["orders"][1]["trigger_price_micro"], json!(90_000_000));
+    assert_eq!(
+        (p["grouping"].clone(), p["builder"].clone()),
+        (json!("normalTpsl"), json!("0xabc"))
+    );
+    // A spot pair and a builder dex's perpetual, each in its quote currency.
+    for (asset, symbol) in [(10_107, "hype/usdc"), (110_000, "xyz:xyz100")] {
+        let mut o = order.clone();
+        o["a"] = json!(asset);
+        let (_, resource, p) = money(exchange(hl_order(o)));
+        assert_eq!(
+            (resource.as_str(), p["currency"].clone()),
+            (symbol, json!("usdc"))
         );
     }
+    let mut unknown = order.clone();
+    unknown["a"] = json!(9_999);
+    let reason = refused(exchange(hl_order(unknown)));
+    assert!(reason.contains("9999 is not in its"), "{reason}");
+    // A modify is an order that replaces one.
+    let (op, _, p) = money(exchange(
+        json!({"type": "modify", "oid": 7, "order": order}),
+    ));
+    assert_eq!(
+        (op.as_str(), p["replaces"].clone()),
+        ("order.place", json!("7"))
+    );
+    let (op, resource, p) = money(exchange(
+        json!({"type": "updateLeverage", "asset": 0, "isCross": false, "leverage": 5}),
+    ));
+    assert_eq!(
+        (op.as_str(), resource.as_str()),
+        ("position.leverage", "btc")
+    );
+    assert_eq!(
+        (p["leverage"].clone(), p["margin"].clone()),
+        (json!(5), json!("isolated"))
+    );
+    // Money to another address is a transfer on Hyperliquid's chain.
+    let to = "0x70F88B05FD0a80cC8F6742981668664017Fe41a5";
+    for (action, token, amount) in [
+        (
+            json!({"type": "usdSend", "destination": to, "amount": "20", "time": 1}),
+            "USDC",
+            20_000_000,
+        ),
+        (
+            json!({"type": "withdraw3", "destination": to, "amount": "5.5", "time": 1}),
+            "USDC",
+            5_500_000,
+        ),
+        (
+            json!({"type": "spotSend", "destination": to, "amount": "1.25", "time": 1,
+                "token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054"}),
+            "USDC",
+            1_250_000,
+        ),
+        (
+            json!({"type": "vaultTransfer", "vaultAddress": to, "isDeposit": true, "usd": 3_000_000}),
+            "USDC",
+            3_000_000,
+        ),
+    ] {
+        let (op, resource, p) = money(exchange(action));
+        assert_eq!(
+            (op.as_str(), resource.as_str()),
+            ("token.transfer", to.to_lowercase().as_str())
+        );
+        assert_eq!(
+            (
+                p["chain"].clone(),
+                p["token"].clone(),
+                p["amount_micro"].clone()
+            ),
+            (json!("hyperliquid"), json!(token), json!(amount))
+        );
+    }
+    // Within the account, and account changes, by kind.
+    for (action, op, kind) in [
+        (
+            json!({"type": "usdClassTransfer", "amount": "20", "toPerp": true}),
+            "funds.move",
+            "spot_to_perps",
+        ),
+        (
+            json!({"type": "vaultTransfer", "vaultAddress": to, "isDeposit": false, "usd": 1}),
+            "funds.move",
+            "vault_withdraw",
+        ),
+        (
+            json!({"type": "approveAgent", "agentAddress": to, "agentName": "bot"}),
+            "account.change",
+            "approveAgent",
+        ),
+        (
+            json!({"type": "createSubAccount", "name": "s"}),
+            "account.change",
+            "createSubAccount",
+        ),
+        (
+            json!({"type": "somethingNew"}),
+            "account.change",
+            "somethingNew",
+        ),
+    ] {
+        let (o, resource, _) = money(exchange(action));
+        assert_eq!((o.as_str(), resource.as_str()), (op, kind));
+    }
+    // The one refusal: a TWAP states no price.
+    let reason = refused(exchange(
+        json!({"type": "twapOrder", "twap": {"a": 0, "b": true, "s": "1"}}),
+    ));
+    assert!(
+        reason.starts_with("hyperliquid: ") && reason.contains("no price"),
+        "{reason}"
+    );
     // Cancels are typed; reads by POST pass.
     let (op, resource, _) = money(exchange(
         json!({"type": "cancel", "cancels": [{"a": 0, "o": 91490942}]}),
@@ -341,10 +440,10 @@ fn a_definition_with_a_bad_table_pass_or_field_is_refused() {
     }
 }
 
-/// The testnet adapter is the mainnet one with testnet's host and asset
-/// numbers: a rule changed in one must change in the other.
+/// The testnet adapter is the mainnet one with testnet's host, chain name and
+/// asset numbers: both are written by scripts/hyperliquid_adapters.py.
 #[test]
-fn the_hyperliquid_testnet_adapter_differs_only_in_host_and_numbers() {
+fn the_hyperliquid_testnet_adapter_differs_only_in_host_chain_and_numbers() {
     let mut main: Value =
         serde_json::from_str(include_str!("../adapters/exchange/hyperliquid.json")).unwrap();
     let mut test: Value = serde_json::from_str(include_str!(
@@ -352,12 +451,17 @@ fn the_hyperliquid_testnet_adapter_differs_only_in_host_and_numbers() {
     ))
     .unwrap();
     assert_eq!(test["hosts"], json!([HL_TESTNET]));
-    assert_ne!(main["tables"]["perps"], test["tables"]["perps"]);
+    assert_ne!(main["tables"]["assets"], test["tables"]["assets"]);
     for adapter in [&mut main, &mut test] {
         let fields = adapter.as_object_mut().unwrap();
         for key in ["id", "summary", "hosts", "tables"] {
             fields.remove(key);
         }
     }
+    let test: Value = serde_json::from_str(&test.to_string().replace(
+        r#""const":"hyperliquid-testnet""#,
+        r#""const":"hyperliquid""#,
+    ))
+    .unwrap();
     assert_eq!(main, test);
 }
