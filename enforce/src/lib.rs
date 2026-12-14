@@ -52,6 +52,10 @@ const BUILTIN: &[(&str, &str)] = &[
         include_str!("../adapters/exchange/hyperliquid.json"),
     ),
     (
+        "exchange/hyperliquid-testnet.json",
+        include_str!("../adapters/exchange/hyperliquid-testnet.json"),
+    ),
+    (
         "exchange/hyperliquid-signing.json",
         include_str!("../adapters/exchange/hyperliquid-signing.json"),
     ),
@@ -583,7 +587,13 @@ fn typed_data_signature(request: &Observed, adapters: &Adapters, name: &str) -> 
 
 /// For an action with `check_payload`: the payload the request carries must
 /// hash to what is signed, and is then typed as the body of `as_request`.
-fn check_payload(a: &Loaded, all: &Adapters, request: &Observed, doc: &Value) -> Typed {
+fn check_payload(
+    a: &Loaded,
+    all: &Adapters,
+    request: &Observed,
+    doc: &Value,
+    as_request: Option<&spec::AsRequest>,
+) -> Typed {
     let Some(spec) = &a.spec.signed_payload else {
         return refused(a, "no signed_payload");
     };
@@ -637,12 +647,13 @@ fn check_payload(a: &Loaded, all: &Adapters, request: &Observed, doc: &Value) ->
     let Ok(sent) = serde_json::to_vec(&payload.to_value()) else {
         return refused(a, "the payload cannot be written");
     };
+    let to = as_request.unwrap_or(&spec.as_request);
     let as_sent = Observed {
-        method: &spec.as_request.method,
+        method: &to.method,
         scheme: "https",
-        host: &spec.as_request.host,
+        host: &to.host,
         port: 443,
-        path: &spec.as_request.path,
+        path: &to.path,
         query: "",
         binary: request.binary,
         headers: &[],
@@ -919,7 +930,13 @@ fn apply(a: &Loaded, all: &Adapters, request: &Observed, mut doc: Value) -> Opti
             return Some(ordinary(request));
         }
         if action.check_payload {
-            return Some(check_payload(a, all, request, &doc));
+            return Some(check_payload(
+                a,
+                all,
+                request,
+                &doc,
+                action.as_request.as_ref(),
+            ));
         }
         for require in &action.require {
             let ok = match (
@@ -1228,6 +1245,14 @@ fn pointer(p: &str) -> Result<(), String> {
 }
 
 /// Everything about a definition that can be checked before a request arrives.
+/// The request a signed payload is typed as: a method, a host and a path.
+fn as_request_is_whole(r: &spec::AsRequest) -> Result<(), String> {
+    if !valid(&r.method) || r.host.is_empty() || !r.path.starts_with('/') {
+        return Err("as_request needs a method, a host and a path".into());
+    }
+    Ok(())
+}
+
 fn check(adapter: spec::Adapter) -> Result<Loaded, String> {
     if !valid(&adapter.id)
         || !adapter
@@ -1280,10 +1305,7 @@ fn check(adapter: spec::Adapter) -> Result<Loaded, String> {
                 }
             }
         }
-        let r = &payload.as_request;
-        if !valid(&r.method) || r.host.is_empty() || !r.path.starts_with('/') {
-            return Err("as_request needs a method, a host and a path".into());
-        }
+        as_request_is_whole(&payload.as_request)?;
     }
     if adapter.actions.is_empty() {
         return Err("no actions".into());
@@ -1334,7 +1356,13 @@ fn check(adapter: spec::Adapter) -> Result<Loaded, String> {
             {
                 return Err(at("check_payload stands alone".into()));
             }
+            if let Some(r) = &action.as_request {
+                as_request_is_whole(r).map_err(at)?;
+            }
             continue;
+        }
+        if action.as_request.is_some() {
+            return Err(at("as_request is only for check_payload".into()));
         }
         match (&action.operation, &action.refuse) {
             (None, None) if action.pass => {

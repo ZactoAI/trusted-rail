@@ -1,7 +1,7 @@
 {
   "id": "hyperliquid-signing",
   "category": "exchange",
-  "summary": "A request, to any signer, to sign a Hyperliquid L1 action (orders, cancels, leverage). The typed data holds only connectionId, a hash of the action, so the request must carry the action in x-signed-payload: it must hash to what is signed, and is then typed as the /exchange request it is. Testnet actions are refused: testnet numbers its assets differently.",
+  "summary": "A request, to any signer, to sign a Hyperliquid L1 action (orders, cancels, leverage). The typed data holds only connectionId, a hash of the action, so the request must carry the action in x-signed-payload: it must hash to what is signed, and is then typed as the /exchange request it is: on mainnet (source a), or on testnet (source b), which numbers its assets differently and has its own adapter. The source is part of what is signed, so a signature for one network is no use on the other.",
   "input": "typed_data_signature",
   "domain": {"name": "Exchange", "chainId": 1337},
   "signed_payload": {
@@ -17,7 +17,9 @@
   },
   "actions": [
     {"when": {"fields": [{"at": "/input/primary_type", "is": ["Agent"]}, {"at": "/input/message/source", "is": ["a"], "case": "any"}]}, "check_payload": true},
-    {"when": {"fields": [{"at": "/input/primary_type", "is": ["Agent"]}]}, "refuse": "a testnet action: testnet numbers its assets differently, so it is not typed"},
+    {"when": {"fields": [{"at": "/input/primary_type", "is": ["Agent"]}, {"at": "/input/message/source", "is": ["b"], "case": "any"}]}, "check_payload": true,
+     "as_request": {"method": "POST", "host": "api.hyperliquid-testnet.xyz", "path": "/exchange"}},
+    {"when": {"fields": [{"at": "/input/primary_type", "is": ["Agent"]}]}, "refuse": "an action for neither mainnet (source a) nor testnet (source b)"},
     {"refuse": "typed data of this domain other than an L1 action is not typed"}
   ]
 }

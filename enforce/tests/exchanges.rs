@@ -43,6 +43,7 @@ fn refused(t: Typed) -> String {
 // ---- Hyperliquid
 
 const HL: &str = "api.hyperliquid.xyz";
+const HL_TESTNET: &str = "api.hyperliquid-testnet.xyz";
 
 fn exchange(action: Value) -> Typed {
     let body = json!({"action": action, "nonce": 1_732_000_000_000u64,
@@ -137,17 +138,24 @@ fn hyperliquid_orders_it_cannot_value_and_account_changes_are_refused() {
         request("POST", HL, "/info", "", &[], read.as_bytes()),
         Typed::Http(_)
     ));
-    // Testnet numbers its assets differently, so it has no adapter: writes are refused.
+    // Testnet numbers its assets differently: the same order is another coin
+    // there, and its venue is the testnet host.
     let body = json!({"action": hl_order(order)}).to_string();
-    assert!(refused(request(
+    let (op, resource, p) = money(request(
         "POST",
-        "api.hyperliquid-testnet.xyz",
+        HL_TESTNET,
         "/exchange",
         "",
         &[],
-        body.as_bytes()
-    ))
-    .contains("(exchange)"));
+        body.as_bytes(),
+    ));
+    assert_eq!((op.as_str(), resource.as_str()), ("order.place", "sol"));
+    assert_eq!(p["venue"], HL_TESTNET);
+    // A read passes there too.
+    assert!(matches!(
+        request("POST", HL_TESTNET, "/info", "", &[], read.as_bytes()),
+        Typed::Http(_)
+    ));
 }
 
 // ---- Binance
@@ -331,4 +339,25 @@ fn a_definition_with_a_bad_table_pass_or_field_is_refused() {
             .unwrap_or_else(|| panic!("{definition} loaded"));
         assert!(err.contains(why), "{err}");
     }
+}
+
+/// The testnet adapter is the mainnet one with testnet's host and asset
+/// numbers: a rule changed in one must change in the other.
+#[test]
+fn the_hyperliquid_testnet_adapter_differs_only_in_host_and_numbers() {
+    let mut main: Value =
+        serde_json::from_str(include_str!("../adapters/exchange/hyperliquid.json")).unwrap();
+    let mut test: Value = serde_json::from_str(include_str!(
+        "../adapters/exchange/hyperliquid-testnet.json"
+    ))
+    .unwrap();
+    assert_eq!(test["hosts"], json!([HL_TESTNET]));
+    assert_ne!(main["tables"]["perps"], test["tables"]["perps"]);
+    for adapter in [&mut main, &mut test] {
+        let fields = adapter.as_object_mut().unwrap();
+        for key in ["id", "summary", "hosts", "tables"] {
+            fields.remove(key);
+        }
+    }
+    assert_eq!(main, test);
 }

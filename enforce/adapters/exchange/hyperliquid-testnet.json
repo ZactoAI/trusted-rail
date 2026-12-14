@@ -1,0 +1,619 @@
+{
+  "id": "hyperliquid-testnet",
+  "category": "exchange",
+  "summary": "Hyperliquid's API on testnet: perpetuals, typed as on mainnet (hyperliquid.json) but with testnet's own asset numbers, so an order's venue is the testnet host. An order is typed with its value in USDC, price times size, on the perpetual its asset number names (table perps, from the exchange's meta, whose numbers only ever grow). Several orders in one request, spot assets, builder fees, market trigger orders and TWAPs are refused, as are leverage and margin changes, moving funds out, and account control (agents, builder fees, sub-accounts, multi-sig). Cancels are typed; reads (/info) pass.",
+  "input": "json",
+  "hosts": [
+    "api.hyperliquid-testnet.xyz"
+  ],
+  "unmatched": "refuse",
+  "tables": {
+    "perps": {
+      "0": "sol",
+      "1": "apt",
+      "2": "atom",
+      "3": "btc",
+      "4": "eth",
+      "5": "matic",
+      "6": "bnb",
+      "7": "avax",
+      "8": "gmt",
+      "9": "dydx",
+      "10": "ape",
+      "11": "op",
+      "12": "kpepe",
+      "13": "arb",
+      "14": "rlb",
+      "15": "wld",
+      "16": "hpos",
+      "17": "unibot",
+      "18": "comp",
+      "19": "fxs",
+      "20": "mkr",
+      "21": "aave",
+      "22": "snx",
+      "23": "rndr",
+      "24": "ldo",
+      "25": "sui",
+      "26": "inj",
+      "27": "stx",
+      "28": "ftm",
+      "29": "kshib",
+      "30": "ox",
+      "31": "friend",
+      "32": "zro",
+      "33": "blz",
+      "34": "banana",
+      "35": "ftt",
+      "36": "trb",
+      "37": "canto",
+      "38": "bigtime",
+      "39": "ntrn",
+      "40": "kas",
+      "41": "blur",
+      "42": "tia",
+      "43": "bsv",
+      "44": "ton",
+      "45": "ada",
+      "46": "mina",
+      "47": "polyx",
+      "48": "gas",
+      "49": "axl",
+      "50": "pendle",
+      "51": "stg",
+      "52": "fet",
+      "53": "strax",
+      "54": "near",
+      "55": "meme",
+      "56": "ordi",
+      "57": "badger",
+      "58": "neo",
+      "59": "zen",
+      "60": "fil",
+      "61": "pyth",
+      "62": "rune",
+      "63": "sushi",
+      "64": "ilv",
+      "65": "mav",
+      "66": "imx",
+      "67": "kbonk",
+      "68": "nfti",
+      "69": "super",
+      "70": "ustc",
+      "71": "jup",
+      "72": "joe",
+      "73": "gala",
+      "74": "rsr",
+      "75": "klunc",
+      "76": "jto",
+      "77": "ace",
+      "78": "wif",
+      "79": "cake",
+      "80": "people",
+      "81": "ens",
+      "82": "etc",
+      "83": "xai",
+      "84": "manta",
+      "85": "uma",
+      "86": "req",
+      "87": "ondo",
+      "88": "alt",
+      "89": "zeta",
+      "90": "dym",
+      "91": "mavia",
+      "92": "w",
+      "93": "pandora",
+      "94": "ai",
+      "95": "tao",
+      "96": "pixel",
+      "97": "ar",
+      "98": "tnsr",
+      "99": "saga",
+      "100": "merl",
+      "101": "hbar",
+      "102": "popcat",
+      "103": "omni",
+      "104": "eigen",
+      "105": "rez",
+      "106": "not",
+      "107": "turbo",
+      "108": "io",
+      "109": "brett",
+      "110": "zk",
+      "111": "blast",
+      "112": "lista",
+      "113": "mew",
+      "114": "render",
+      "115": "kdogs",
+      "116": "pol",
+      "117": "cati",
+      "118": "celo",
+      "119": "hmstr",
+      "120": "scr",
+      "121": "neiroeth",
+      "122": "kneiro",
+      "123": "goat",
+      "124": "moodeng",
+      "125": "purr",
+      "126": "grass",
+      "127": "pnut",
+      "128": "xlm",
+      "129": "chillguy",
+      "130": "sand",
+      "131": "algo",
+      "132": "icp",
+      "133": "iota",
+      "134": "vet",
+      "135": "hype",
+      "136": "me",
+      "137": "move",
+      "138": "virtual",
+      "139": "pengu",
+      "140": "usual",
+      "141": "fartcoin",
+      "142": "aixbt",
+      "143": "ai16z",
+      "144": "zerebro",
+      "145": "bio",
+      "146": "spx",
+      "147": "griffain",
+      "148": "s",
+      "149": "morpho",
+      "150": "trump",
+      "151": "anime",
+      "152": "melania",
+      "153": "vine",
+      "154": "vvv",
+      "155": "jellyjelly",
+      "156": "jelly",
+      "157": "bera",
+      "158": "tst",
+      "159": "layer",
+      "160": "ip",
+      "161": "om",
+      "162": "kaito",
+      "163": "chz",
+      "164": "nil",
+      "165": "paxg",
+      "166": "prompt",
+      "167": "baby",
+      "168": "wct",
+      "169": "hyper",
+      "170": "zora",
+      "171": "init",
+      "172": "dood",
+      "173": "doge",
+      "174": "launchcoin",
+      "175": "nxpc",
+      "176": "soph",
+      "177": "resolv",
+      "178": "syrup",
+      "179": "pump",
+      "180": "prove",
+      "181": "yzy",
+      "182": "xpl",
+      "183": "wlfi",
+      "184": "linea",
+      "185": "sky",
+      "186": "aster",
+      "187": "avnt",
+      "188": "stbl",
+      "189": "0g",
+      "190": "hemi",
+      "191": "apex",
+      "192": "2z",
+      "193": "zec",
+      "194": "mon",
+      "195": "met",
+      "196": "mega",
+      "197": "cc",
+      "198": "aero",
+      "199": "stable",
+      "200": "fogo",
+      "201": "lit",
+      "202": "xmr",
+      "203": "axs",
+      "204": "dash",
+      "205": "skr",
+      "206": "aztec",
+      "207": "chip",
+      "208": "gram",
+      "209": "cashcat",
+      "210": "pons",
+      "211": "useless",
+      "212": "xten"
+    }
+  },
+  "actions": [
+    {
+      "when": {
+        "method": "POST",
+        "path": "/info"
+      },
+      "pass": true
+    },
+    {
+      "when": {
+        "method": "POST",
+        "path": "/exchange",
+        "fields": [
+          {
+            "at": "/input/action/type",
+            "is": [
+              "order"
+            ]
+          },
+          {
+            "at": "/input/action/orders/1",
+            "is": [
+              null
+            ]
+          },
+          {
+            "at": "/input/action/orders/0/b",
+            "is": [
+              true
+            ]
+          }
+        ]
+      },
+      "require": [
+        {
+          "at": "/input/action/grouping",
+          "in": [
+            "na"
+          ],
+          "reason": "an order grouped with take-profit or stop-loss orders is several orders: send each on its own"
+        },
+        {
+          "at": "/input/action/builder",
+          "in": [
+            null
+          ],
+          "reason": "a builder fee pays a third party"
+        },
+        {
+          "at": "/input/action/orders/0/t/trigger/isMarket",
+          "in": [
+            null,
+            false
+          ],
+          "reason": "a market trigger order's price is not stated"
+        }
+      ],
+      "operation": "order.place",
+      "resource": "symbol",
+      "parameters": {
+        "symbol": {
+          "at": "/input/action/orders/0/a",
+          "as": "lookup",
+          "table": "perps"
+        },
+        "side": {
+          "const": "buy"
+        },
+        "order_type": {
+          "const": "limit"
+        },
+        "amount_micro": {
+          "at": "/input/action/orders/0/p",
+          "as": "micro",
+          "decimals": 0,
+          "times": "/input/action/orders/0/s"
+        },
+        "quantity_micro": {
+          "at": "/input/action/orders/0/s",
+          "as": "micro",
+          "decimals": 0
+        },
+        "limit_price_micro": {
+          "at": "/input/action/orders/0/p",
+          "as": "micro",
+          "decimals": 0
+        },
+        "currency": {
+          "const": "usdc"
+        },
+        "account": {
+          "at": "/input/vaultAddress",
+          "default": "main",
+          "as": "lower"
+        },
+        "venue": {
+          "at": "/request/host"
+        },
+        "rail": {
+          "const": "hyperliquid"
+        }
+      }
+    },
+    {
+      "when": {
+        "method": "POST",
+        "path": "/exchange",
+        "fields": [
+          {
+            "at": "/input/action/type",
+            "is": [
+              "order"
+            ]
+          },
+          {
+            "at": "/input/action/orders/1",
+            "is": [
+              null
+            ]
+          },
+          {
+            "at": "/input/action/orders/0/b",
+            "is": [
+              false
+            ]
+          }
+        ]
+      },
+      "require": [
+        {
+          "at": "/input/action/grouping",
+          "in": [
+            "na"
+          ],
+          "reason": "an order grouped with take-profit or stop-loss orders is several orders: send each on its own"
+        },
+        {
+          "at": "/input/action/builder",
+          "in": [
+            null
+          ],
+          "reason": "a builder fee pays a third party"
+        },
+        {
+          "at": "/input/action/orders/0/t/trigger/isMarket",
+          "in": [
+            null,
+            false
+          ],
+          "reason": "a market trigger order's price is not stated"
+        }
+      ],
+      "operation": "order.place",
+      "resource": "symbol",
+      "parameters": {
+        "symbol": {
+          "at": "/input/action/orders/0/a",
+          "as": "lookup",
+          "table": "perps"
+        },
+        "side": {
+          "const": "sell"
+        },
+        "order_type": {
+          "const": "limit"
+        },
+        "amount_micro": {
+          "at": "/input/action/orders/0/p",
+          "as": "micro",
+          "decimals": 0,
+          "times": "/input/action/orders/0/s"
+        },
+        "quantity_micro": {
+          "at": "/input/action/orders/0/s",
+          "as": "micro",
+          "decimals": 0
+        },
+        "limit_price_micro": {
+          "at": "/input/action/orders/0/p",
+          "as": "micro",
+          "decimals": 0
+        },
+        "currency": {
+          "const": "usdc"
+        },
+        "account": {
+          "at": "/input/vaultAddress",
+          "default": "main",
+          "as": "lower"
+        },
+        "venue": {
+          "at": "/request/host"
+        },
+        "rail": {
+          "const": "hyperliquid"
+        }
+      }
+    },
+    {
+      "when": {
+        "method": "POST",
+        "path": "/exchange",
+        "fields": [
+          {
+            "at": "/input/action/type",
+            "is": [
+              "order"
+            ]
+          }
+        ]
+      },
+      "refuse": "several orders in one request: send each on its own, so each is decided"
+    },
+    {
+      "when": {
+        "method": "POST",
+        "path": "/exchange",
+        "fields": [
+          {
+            "at": "/input/action/type",
+            "is": [
+              "cancel"
+            ]
+          }
+        ]
+      },
+      "operation": "order.cancel",
+      "resource": "order",
+      "parameters": {
+        "order": {
+          "at": "/input/action/cancels/0/o"
+        },
+        "venue": {
+          "at": "/request/host"
+        },
+        "rail": {
+          "const": "hyperliquid"
+        }
+      }
+    },
+    {
+      "when": {
+        "method": "POST",
+        "path": "/exchange",
+        "fields": [
+          {
+            "at": "/input/action/type",
+            "is": [
+              "cancelByCloid"
+            ]
+          }
+        ]
+      },
+      "operation": "order.cancel",
+      "resource": "order",
+      "parameters": {
+        "order": {
+          "at": "/input/action/cancels/0/cloid",
+          "as": "lower"
+        },
+        "venue": {
+          "at": "/request/host"
+        },
+        "rail": {
+          "const": "hyperliquid"
+        }
+      }
+    },
+    {
+      "when": {
+        "method": "POST",
+        "path": "/exchange",
+        "fields": [
+          {
+            "at": "/input/action/type",
+            "is": [
+              "scheduleCancel"
+            ]
+          }
+        ]
+      },
+      "operation": "order.cancel",
+      "resource": "order",
+      "parameters": {
+        "order": {
+          "const": "all"
+        },
+        "venue": {
+          "at": "/request/host"
+        },
+        "rail": {
+          "const": "hyperliquid"
+        }
+      }
+    },
+    {
+      "when": {
+        "method": "POST",
+        "path": "/exchange",
+        "fields": [
+          {
+            "at": "/input/action/type",
+            "is": [
+              "modify",
+              "batchModify"
+            ]
+          }
+        ]
+      },
+      "refuse": "modifying an order changes it out of sight: cancel it and place a new one"
+    },
+    {
+      "when": {
+        "method": "POST",
+        "path": "/exchange",
+        "fields": [
+          {
+            "at": "/input/action/type",
+            "is": [
+              "twapOrder"
+            ]
+          }
+        ]
+      },
+      "refuse": "a TWAP order's price is not stated"
+    },
+    {
+      "when": {
+        "method": "POST",
+        "path": "/exchange",
+        "fields": [
+          {
+            "at": "/input/action/type",
+            "is": [
+              "updateLeverage",
+              "updateIsolatedMargin",
+              "topUpIsolatedOnlyMargin"
+            ]
+          }
+        ]
+      },
+      "refuse": "leverage and margin are the owner's to change"
+    },
+    {
+      "when": {
+        "method": "POST",
+        "path": "/exchange",
+        "fields": [
+          {
+            "at": "/input/action/type",
+            "is": [
+              "usdSend",
+              "spotSend",
+              "withdraw3",
+              "sendAsset",
+              "usdClassTransfer",
+              "vaultTransfer",
+              "subAccountTransfer",
+              "subAccountSpotTransfer",
+              "cDeposit",
+              "cWithdraw",
+              "tokenDelegate"
+            ]
+          }
+        ]
+      },
+      "refuse": "moving funds out of the trading account is not typed"
+    },
+    {
+      "when": {
+        "method": "POST",
+        "path": "/exchange",
+        "fields": [
+          {
+            "at": "/input/action/type",
+            "is": [
+              "approveAgent",
+              "approveBuilderFee",
+              "setReferrer",
+              "createSubAccount",
+              "convertToMultiSigUser",
+              "evmUserModify",
+              "createVault",
+              "vaultModify",
+              "vaultDistribute"
+            ]
+          }
+        ]
+      },
+      "refuse": "account control (agents, builder fees, sub-accounts, multi-sig) is the owner's"
+    }
+  ]
+}

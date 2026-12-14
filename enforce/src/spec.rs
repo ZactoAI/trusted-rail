@@ -236,6 +236,11 @@ pub struct Action {
     /// what is signed (`signed_payload`), and type it as `as_request`.
     #[serde(default)]
     pub check_payload: bool,
+    /// With `check_payload`: the request the payload is typed as, in place of
+    /// the adapter's `signed_payload.as_request`. For typed data that names
+    /// where it is sent, such as a network.
+    #[serde(default)]
+    pub as_request: Option<AsRequest>,
 }
 
 #[derive(Debug, Default, Deserialize)]

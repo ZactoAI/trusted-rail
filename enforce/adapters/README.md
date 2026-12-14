@@ -13,6 +13,7 @@ adapters/
   broker/alpaca.json          Alpaca orders (stocks, crypto in USD), cancels, closes
   exchange/binance.json       Binance spot orders in USDT and USDC (USD on Binance.US), cancels
   exchange/hyperliquid.json   Hyperliquid perpetual orders in USDC, cancels
+  exchange/hyperliquid-testnet.json   the same on testnet, with its own asset numbers
   crypto/evm.json             signed EVM transactions, on any RPC host
   crypto/privy.json           Privy: sign-in passes, other signing refused (Hyperliquid: below)
   payments/stripe.json        Stripe transfers, payouts, refunds
@@ -24,7 +25,7 @@ adapters/
 | Category | ISIC Rev.5 | Built | Next | Actions |
 |---|---|---|---|---|
 | `crypto` | 6619 | `evm` | Solana, Bitcoin; custodian signing (Privy, Turnkey, CDP); signed orders and permits (Permit2, CoW Swap, 0x) | `token.transfer`, `token.approve`, `contract.call`, `sign.typed_data` |
-| `exchange` | 6611, 6612 | `binance` (spot), `hyperliquid` (perpetuals); sensitive hosts (futures, testnets, WebSocket APIs, Coinbase, Kraken, Bybit, OKX) | OKX, Bybit, Coinbase, Kraken; Binance futures | `order.place`, `order.cancel`; withdrawals as `token.transfer` |
+| `exchange` | 6611, 6612 | `binance` (spot), `hyperliquid` and `hyperliquid-testnet` (perpetuals); sensitive hosts (futures, Binance's testnets, WebSocket APIs, Coinbase, Kraken, Bybit, OKX) | OKX, Bybit, Coinbase, Kraken; Binance futures | `order.place`, `order.cancel`; withdrawals as `token.transfer` |
 | `broker` | 6612 | `alpaca`; sensitive hosts (Alpaca Broker API, Tradier, tastytrade, Schwab, IBKR, Robinhood) | IBKR, Tradier | `order.place`, `order.cancel`, `position.close`; cash out as `payment` |
 | `bank` | 641 | Sensitive hosts only (Wise) | Plaid Transfer, Modern Treasury, open banking | `payment` |
 | `payments` | 6619 | `stripe`, `x402`, `x402-v1`; sensitive hosts (PayPal, Square, Adyen) | PayPal, Square, Adyen; card authorization | `payment`, `refund`, `x402.pay`, `card.spend` |
@@ -127,9 +128,14 @@ exchange's `meta`; its numbers only ever grow, delisted ones included), with `si
 party), a market trigger order, a TWAP, spot assets (numbers from 10000, not in the table),
 modifying an order, leverage and margin changes, moving funds out, and account control (agents,
 builder fees, sub-accounts, multi-sig). `cancel`, `cancelByCloid` and `scheduleCancel` are
-`order.cancel`; `POST /info` (reads) passes. Testnet numbers its assets differently, so it is a
-sensitive host with no adapter. To regenerate the table:
+`order.cancel`; `POST /info` (reads) passes. To regenerate the table:
 `curl -s -X POST https://api.hyperliquid.xyz/info -d '{"type":"meta"}'`, index → lower-case name.
+
+`exchange/hyperliquid-testnet.json` is the same adapter for testnet
+(`api.hyperliquid-testnet.xyz`), which numbers its assets differently: only its host and its
+table differ (a test holds the two to that), so an order there is typed the same way, with the
+testnet host as its `venue`. A mandate that lists venues tells the two networks apart by it.
+Its table comes from the same request to the testnet host.
 
 ## Signing a hash of a payload
 
@@ -148,7 +154,7 @@ data whose domain matches its `domain`, on any host. Its `input` is `{"domain", 
 | `hash_at` | Where the hash is, in the document (`/input/message/...`) |
 | `parts` | The bytes hashed, in order: each `{at, encode, width?, optional?}`, `at` a pointer into the payload, `encode` `msgpack` (keys in the order written), `u64be` (8 bytes) or `hex` (`width` bytes). `optional: {absent, prefix}` (hex) is written for an absent or null value, or before a present one |
 | `digest` | `keccak256` |
-| `as_request` | `{method, host, path}`: the payload, once it hashes to what is signed, is typed as the body of this request, by the adapter that covers it |
+| `as_request` | `{method, host, path}`: the payload, once it hashes to what is signed, is typed as the body of this request, by the adapter that covers it. An action with `check_payload` may give its own `as_request` in place of it, when the typed data says where it is sent (a network) |
 
 The request carries the payload as JSON in base64 in an `x-signed-payload` header. Privy refuses
 unknown fields in its RPC body, and its request signature covers only the body and its app id
@@ -163,7 +169,9 @@ payload is the `/exchange` body without its signature (`{action, nonce, vaultAdd
 expiresAfter}`), with the action's keys in the order they were hashed; the recipe is the Python
 SDK's `action_hash` (the action in msgpack, the nonce, the vault, the expiry, keccak256), and it
 is typed as a `POST` to `api.hyperliquid.xyz/exchange` by `exchange/hyperliquid.json`. A testnet
-action (`source` `b`) is refused, and `exchange/hyperliquid-user-signing.json` refuses
+action (`source` `b`) is typed as the same `POST` to `api.hyperliquid-testnet.xyz` (the
+action's own `as_request`), by `exchange/hyperliquid-testnet.json`; the source is signed with
+the hash, so a signature for one network is no use on the other. Any other source is refused, and `exchange/hyperliquid-user-signing.json` refuses
 Hyperliquid's user-signed actions (`HyperliquidSignTransaction`: withdrawals, transfers,
 approving agents). The `/exchange` request is checked again when it is sent.
 

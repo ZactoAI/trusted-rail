@@ -178,7 +178,7 @@ fn the_action_can_travel_in_a_header() {
 #[test]
 fn signing_blind_or_something_else_is_refused() {
     let (_, id, privy) = vectors().remove(0);
-    let mut body: Value = serde_json::from_str(&privy).unwrap();
+    let body: Value = serde_json::from_str(&privy).unwrap();
     // Without the action.
     let mut blind = body.clone();
     blind.as_object_mut().unwrap().remove("signed_payload");
@@ -195,9 +195,10 @@ fn signing_blind_or_something_else_is_refused() {
     // A key given twice could be read two ways.
     let twice = privy.replacen("\"nonce\": ", "\"nonce\": 1, \"nonce\": ", 1);
     assert!(refused(sign("auth.privy.io", PRIVY_RPC, &twice)).contains("given twice"));
-    // Testnet.
-    body["params"]["typed_data"]["message"]["source"] = "b".into();
-    assert!(refused(sign("auth.privy.io", PRIVY_RPC, &body.to_string())).contains("testnet"));
+    // Neither mainnet nor testnet.
+    let mut elsewhere: Value = serde_json::from_str(&privy).unwrap();
+    elsewhere["params"]["typed_data"]["message"]["source"] = "c".into();
+    assert!(refused(sign("auth.privy.io", PRIVY_RPC, &elsewhere.to_string())).contains("neither"));
     // A user-signed action: a withdrawal.
     let withdraw = serde_json::json!({"method": "eth_signTypedData_v4", "params": {"typed_data": {
         "domain": {"name": "HyperliquidSignTransaction", "version": "1", "chainId": 421614,
@@ -280,4 +281,28 @@ fn a_signing_adapter_is_checked_when_loaded() {
         "input": "typed_data_signature", "domain": {"name": "X"}, "signed_payload": recipe,
         "actions": [{"check_payload": true}]}));
     assert!(e.unwrap().contains("width"));
+}
+
+/// The source is signed with the hash, so the same action signed for testnet
+/// is an order there: testnet's asset 0 is another coin, on the testnet host.
+#[test]
+fn a_signature_for_testnet_is_a_testnet_order() {
+    let (_, _, privy) = vectors().remove(0);
+    let testnet = privy.replacen("\"source\": \"a\"", "\"source\": \"b\"", 1);
+    assert_ne!(testnet, privy);
+    match sign("auth.privy.io", PRIVY_RPC, &testnet) {
+        Typed::Money(a) => {
+            assert_eq!(a.operation, "order.place");
+            assert_eq!(a.resource, "sol");
+            assert_eq!(a.parameters["venue"], "api.hyperliquid-testnet.xyz");
+        }
+        other => panic!("{other:?}"),
+    }
+    match sign("auth.privy.io", PRIVY_RPC, &privy) {
+        Typed::Money(a) => {
+            assert_eq!(a.resource, "btc");
+            assert_eq!(a.parameters["venue"], "api.hyperliquid.xyz");
+        }
+        other => panic!("{other:?}"),
+    }
 }

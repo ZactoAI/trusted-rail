@@ -28,7 +28,6 @@
       "api.wise.com"
     ],
     "exchange": [
-      "api.hyperliquid-testnet.xyz",
       "api.coinbase.com",
       "api.exchange.coinbase.com",
       "fapi.binance.com", "dapi.binance.com", "papi.binance.com",
