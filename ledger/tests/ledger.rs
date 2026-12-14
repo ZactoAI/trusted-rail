@@ -601,3 +601,95 @@ fn decisions_are_listed_newest_first_with_what_was_asked() {
     assert!(ledger.records(&who, None, 0).is_err());
     assert!(ledger.records(&who, None, 201).is_err());
 }
+
+#[test]
+fn an_erased_chain_leaves_nothing_and_never_returns() {
+    let dir = private_dir();
+    let ledger = open(&dir);
+    let (gone, kept) = (agent("gone"), agent("kept"));
+    // Two chains on one policy, and one on a policy of its own.
+    ledger
+        .activate(&gone, &policy(100), Some(&fresh()))
+        .unwrap();
+    ledger
+        .activate(&kept, &policy(100), Some(&fresh()))
+        .unwrap();
+    for (id, at) in [("a", 100), ("b", 101)] {
+        spend(&ledger, &gone, id, 30, at).unwrap();
+        spend(&ledger, &kept, id, 30, at).unwrap();
+    }
+    let batch = ledger.next_batch(&gone, 10).unwrap().unwrap();
+    let public = evaluate_witness(&batch.witness).unwrap();
+    ledger
+        .record_proof(&gone, &batch.summary, &receipt(&public))
+        .unwrap();
+    ledger.set_policy(&gone, &policy(300)).unwrap();
+    spend(&ledger, &gone, "c", 30, 102).unwrap();
+
+    ledger.erase(&gone).unwrap();
+    let count = |sql: &str| -> i64 {
+        ledger
+            .connection()
+            .unwrap()
+            .query_row(sql, [], |row| row.get(0))
+            .unwrap()
+    };
+    assert!(ledger.find(&gone, "a").unwrap().is_none());
+    assert!(ledger.proofs(&gone).unwrap().is_empty());
+    assert!(matches!(ledger.head(&gone), Err(Error::Rejected)));
+    assert_eq!(count("SELECT COUNT(*) FROM agents"), 1);
+    assert_eq!(count("SELECT COUNT(*) FROM records"), 2);
+    // The policy only the erased chain used is gone; the shared one stays.
+    assert_eq!(count("SELECT COUNT(*) FROM policies"), 1);
+    assert_eq!(
+        count(&format!(
+            "SELECT COUNT(*) FROM policies WHERE sha='{}'",
+            policy(100).policy.sha256
+        )),
+        1
+    );
+    // The other chain goes on as before.
+    assert_eq!(ledger.head(&kept).unwrap().decisions, 2);
+    spend(&ledger, &kept, "c", 30, 102).unwrap();
+    // The erased execution stays revoked: it cannot be activated again.
+    assert!(matches!(
+        ledger.activate(&gone, &policy(100), Some(&fresh())),
+        Err(Error::Rejected)
+    ));
+    // Erasing again, or a chain never activated, is no error.
+    ledger.erase(&gone).unwrap();
+    ledger.erase(&agent("never")).unwrap();
+}
+
+#[test]
+fn a_policy_the_embedding_authority_refers_to_is_not_erased() {
+    let dir = private_dir();
+    let ledger = open(&dir);
+    let gone = agent("gone");
+    ledger
+        .activate(&gone, &policy(100), Some(&fresh()))
+        .unwrap();
+    let sha = policy(100).policy.sha256;
+    ledger
+        .transaction(|tx| -> trusted_rail::Result<()> {
+            tx.connection()
+                .execute_batch("CREATE TABLE domain(policy TEXT REFERENCES policies(sha))")
+                .unwrap();
+            tx.connection()
+                .execute("INSERT INTO domain VALUES(?1)", [&sha])
+                .unwrap();
+            Ok(())
+        })
+        .unwrap();
+    ledger.erase(&gone).unwrap();
+    let left: i64 = ledger
+        .connection()
+        .unwrap()
+        .query_row(
+            "SELECT COUNT(*) FROM policies WHERE sha=?1",
+            [&sha],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(left, 1);
+}

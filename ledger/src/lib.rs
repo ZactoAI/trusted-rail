@@ -261,6 +261,42 @@ impl Write<'_> {
         Ok(())
     }
 
+    /// Erases an agent's chain for good: its decisions, its proofs, its state
+    /// and every policy it used that nothing else still uses. The execution
+    /// stays revoked, so it can never be activated again. Irreversible.
+    pub fn erase(&self, execution: &ExecutionIdentity) -> Result<()> {
+        let key = execution_key(execution)?;
+        let tx = self.connection;
+        let mut used: Vec<String> = {
+            let mut statement = db(tx.prepare(
+                "SELECT policy FROM agents WHERE execution=?1
+                 UNION SELECT policy FROM records WHERE execution=?1",
+            ))?;
+            let rows = db(statement.query_map(params![key], |row| row.get(0)))?;
+            db(rows.collect::<rusqlite::Result<Vec<String>>>())?
+        };
+        used.sort();
+        self.revoke(execution)?;
+        for table in ["proofs", "records", "agents"] {
+            db(tx.execute(
+                &format!("DELETE FROM {table} WHERE execution=?1"),
+                params![key],
+            ))?;
+        }
+        for sha in used {
+            // A policy another chain still uses stays. So does one a table of the
+            // embedding Authority refers to: its foreign key refuses the delete,
+            // which undoes that statement alone.
+            let _ = tx.execute(
+                "DELETE FROM policies WHERE sha=?1
+                 AND NOT EXISTS(SELECT 1 FROM agents WHERE policy=?1)
+                 AND NOT EXISTS(SELECT 1 FROM records WHERE policy=?1)",
+                params![sha],
+            );
+        }
+        Ok(())
+    }
+
     pub fn decide(&self, action: Action, attempt: Attempt) -> Result<DecisionRecord> {
         let key = execution_key(&attempt.execution)?;
         let at = number(attempt.evaluated_at_unix)?;
@@ -454,6 +490,11 @@ impl Ledger {
     /// Its recorded decisions can still be proven.
     pub fn revoke(&self, execution: &ExecutionIdentity) -> Result<()> {
         self.transaction(|tx| tx.revoke(execution))
+    }
+
+    /// Erases an agent's chain for good (`Write::erase`).
+    pub fn erase(&self, execution: &ExecutionIdentity) -> Result<()> {
+        self.transaction(|tx| tx.erase(execution))
     }
 
     /// Decides one action against the agent's current policy and state and, in
