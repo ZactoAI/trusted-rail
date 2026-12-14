@@ -88,8 +88,6 @@ fn main() {
         // zkm-primitives, not a separately implemented cryptographic primitive.
         let mut inputs = vk.commit[0].to_vec();
         inputs.push(vk.pc_start);
-        inputs.extend(vk.initial_global_cumulative_sum.0.x.0);
-        inputs.extend(vk.initial_global_cumulative_sum.0.y.0);
         let mut packed = num_bigint::BigUint::from(0u32);
         for word in zkm_primitives::poseidon2_hash(inputs) {
             packed = (packed << 31) + num_bigint::BigUint::from(word.as_canonical_u32());
@@ -101,7 +99,7 @@ fn main() {
         let stark_vk = bincode::serialize(&vk).unwrap();
         std::fs::write(dir.join("vk.bin.tmp"), &stark_vk).unwrap();
         std::fs::rename(dir.join("vk.bin.tmp"), dir.join("vk.bin")).unwrap();
-        let manifest = serde_json::json!({"ziren_revision":"c9988a098d92bc55a85ca9307c470d1f97be3337","program_sha256":hex::encode(Sha256::digest(&elf)),"program_vkey_hash":format!("0x{hash}"),"verifying_key_sha256":hex::encode(Sha256::digest(hex::decode(&hash).unwrap())),"stark_vk_sha256":hex::encode(Sha256::digest(&stark_vk))});
+        let manifest = serde_json::json!({"ziren_revision":"2f67b736b8336856f738acffeaad8a4ad32e76cc","program_sha256":hex::encode(Sha256::digest(&elf)),"program_vkey_hash":format!("0x{hash}"),"verifying_key_sha256":hex::encode(Sha256::digest(hex::decode(&hash).unwrap())),"stark_vk_sha256":hex::encode(Sha256::digest(&stark_vk))});
         std::fs::write(
             dir.join("program.json.tmp"),
             serde_json::to_vec_pretty(&manifest).unwrap(),

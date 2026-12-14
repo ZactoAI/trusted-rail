@@ -8,7 +8,7 @@ publish = false
 
 [dependencies]
 trusted-rail = { path = ".." }
-zkm-zkvm = { git = "https://github.com/ProjectZKM/Ziren", rev = "c9988a098d92bc55a85ca9307c470d1f97be3337" }
+zkm-zkvm = { git = "https://github.com/ProjectZKM/Ziren", rev = "2f67b736b8336856f738acffeaad8a4ad32e76cc" }
 
 [profile.release]
 lto = "thin"
