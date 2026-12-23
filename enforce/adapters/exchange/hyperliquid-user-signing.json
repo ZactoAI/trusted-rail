@@ -2229,7 +2229,8 @@
    "WATE:0x7e832444ee408035f1aef85c3bda6dbf": "WATE",
    "QADYOM:0xecae9e9ce15d83208057271105a4505f": "QADYOM",
    "TFT7:0x1464aa17912960bea4298c4569a9c5ea": "TFT7",
-   "TFT8:0xadcca0aebf005053b144d7e7e9424d78": "TFT8"
+   "TFT8:0xadcca0aebf005053b144d7e7e9424d78": "TFT8",
+   "SDEX:0x68ad849d29ec4220a037aee2c8639606": "SDEX"
   },
   "sides": {
    "true": "buy",

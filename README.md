@@ -128,7 +128,9 @@ definitions. Built in:
 - `exchange/hyperliquid` and `exchange/binance`: an order becomes `order.place` with its value in
   its quote asset (USDC on Hyperliquid; USDT or USDC on Binance): price × size, or a market
   order's quote amount. Orders whose value is not stated, several orders in one request, transfers
-  out and account control are refused; a WebSocket to a host that moves money is refused.
+  out and account control are refused; a WebSocket to a host that moves money is refused. A
+  Hyperliquid sell is worth its size at the higher of its own price and the market's, which the
+  caller reads from the exchange and gives to `price` (`reference_prices` in the adapter).
 - A request to sign typed data that holds only a hash (a Hyperliquid action, through Privy or any
   signer on any host) is typed as the payload it carries in `x-signed-payload`, once the payload
   hashes to what is signed by the adapter's recipe; signing blind is refused.

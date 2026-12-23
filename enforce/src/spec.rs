@@ -112,8 +112,32 @@ pub struct Adapter {
     /// request must carry. An action with `check_payload` checks it.
     #[serde(default)]
     pub signed_payload: Option<SignedPayload>,
+    /// Where the prices come from that a sell's value is checked against.
+    #[serde(default)]
+    pub reference_prices: Option<ReferencePrices>,
     /// Tried in order; the first whose `when` holds decides.
     pub actions: Vec<Action>,
+}
+
+/// An order states its own price, and a sell priced far below the market is
+/// filled at the market: it is worth more than it says. So an exchange's
+/// adapter may name a read of its own API that answers with current prices.
+/// Typing stays a function of the request alone: [`crate::Adapters::price_reads`]
+/// says which reads an `order.place` needs, the caller makes them at the
+/// adapter's own host, and [`crate::price`] values each sell at the higher of
+/// its own price and the one read.
+///
+/// An order names its read in the parameter `price_source` and its price in
+/// the answer in `price_key`. The answer is a JSON object of decimal texts,
+/// its keys compared without case.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReferencePrices {
+    pub method: String,
+    /// Starts with `/`.
+    pub path: String,
+    /// Source name → the JSON body of its read.
+    pub sources: BTreeMap<String, Value>,
 }
 
 /// A hash, in the typed data, of a payload carried beside it: in the
