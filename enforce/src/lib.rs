@@ -415,14 +415,15 @@ impl Adapters {
     }
 
     /// The reads [`price`] needs the answers of to value this action: one for
-    /// each source its sells name. Empty for an action with nothing to check.
+    /// each source named by an order the market prices (a sell, or an order
+    /// whose trigger fills at the market). Empty for an action with nothing to check.
     pub fn price_reads(&self, action: &Action) -> Vec<PriceRead> {
         let Some((_, reference, venue)) = self.priced_by(action) else {
             return Vec::new();
         };
         let mut reads: Vec<PriceRead> = Vec::new();
         for order in orders(&action.parameters) {
-            if order.get("side").and_then(Value::as_str) != Some("sell") {
+            if !market_priced(order) {
                 continue;
             }
             let body = order
@@ -463,21 +464,45 @@ fn orders(parameters: &Value) -> Vec<&Value> {
     }
 }
 
-/// Value an order's sells against the exchange's own prices.
+/// Whether the market, not the order's own price, bounds what it is filled at:
+/// a sell (filled at the market when priced below it), or an order of either
+/// side whose trigger fills at the market (`trigger_market` "yes").
+fn market_priced(order: &Value) -> bool {
+    let is = |name: &str, value: &str| order.get(name).and_then(Value::as_str) == Some(value);
+    is("side", "sell") || is("trigger_market", "yes")
+}
+
+/// `quantity` (millionths) at `mantissa / 10^scale` each, in millionths, rounded
+/// up once. The price keeps every digit it was read with: a price under a
+/// millionth would otherwise be lost to rounding.
+fn worth(quantity: u64, mantissa: u128, scale: u32) -> Option<u64> {
+    let product = u128::from(quantity).checked_mul(mantissa)?;
+    let worth = product.div_ceil(10u128.checked_pow(scale)?);
+    u64::try_from(worth).ok().filter(|w| *w <= i64::MAX as u64)
+}
+
+/// Value an order against the exchange's own prices.
 ///
 /// `answers` are the answers to [`Adapters::price_reads`], each with its read.
 /// A sell is filled at the market when it is priced below it, so it is worth
-/// its size at the higher of its own price and the one read, which is recorded
-/// as its `reference_price_micro`; a list's `amount_micro` is the new total. A
-/// sell whose price was not read is refused, unless it can only reduce a
-/// position (`reduce_only` "yes"), which keeps its stated value: an owner must
-/// be able to get out while prices can't be read. Any other action is returned
-/// as it is.
+/// at least its size at the price read. An order whose trigger fills at the
+/// market (`trigger_market` "yes") is not bounded by its own price at all: of
+/// either side, it is worth at least its size at the higher of its trigger
+/// price and the price read, and a buy that much more by the adapter's
+/// `trigger_slippage_bps`. The price read is recorded as the order's
+/// `reference_price_micro`; a list's `amount_micro` is the new total.
+///
+/// Such an order whose price was not read is refused, unless it can only
+/// reduce a position in a perpetual (`reduce_only` "yes", `market` "perp"),
+/// which keeps its stated value: an owner must be able to get out while prices
+/// can't be read. A spot sale reduces no position, so it has no such exception.
+/// Any other action is returned as it is.
 pub fn price(mut action: Action, adapters: &Adapters, answers: &[(PriceRead, Value)]) -> Typed {
     let Some((adapter, reference, venue)) = adapters.priced_by(&action) else {
         return Typed::Money(action);
     };
-    let read = |order: &Map<String, Value>| -> Option<u64> {
+    // The price read for an order, exactly as the exchange wrote it.
+    let read = |order: &Map<String, Value>| -> Option<(u128, u32)> {
         let body = reference
             .sources
             .get(order.get("price_source")?.as_str()?)?;
@@ -492,38 +517,39 @@ pub fn price(mut action: Action, adapters: &Adapters, answers: &[(PriceRead, Val
             .as_object()?
             .iter()
             .find(|(name, _)| name.eq_ignore_ascii_case(key))?;
-        let (mantissa, scale) = decimal(found)?;
-        micro(mantissa, scale).filter(|price| *price > 0)
+        decimal(found).filter(|(mantissa, _)| *mantissa > 0)
     };
     let reprice = |order: &mut Map<String, Value>| -> Result<(), &'static str> {
-        if order.get("side").and_then(Value::as_str) != Some("sell") {
+        let is = |name: &str, value: &str| order.get(name).and_then(Value::as_str) == Some(value);
+        let (sell, triggered) = (is("side", "sell"), is("trigger_market", "yes"));
+        if !sell && !triggered {
             return Ok(());
         }
-        let Some(reference) = read(order) else {
-            return if order.get("reduce_only").and_then(Value::as_str) == Some("yes") {
+        let Some((mantissa, scale)) = read(order) else {
+            return if is("reduce_only", "yes") && is("market", "perp") {
                 Ok(())
             } else {
-                Err("a sell is valued at the exchange's own price when that is higher than its own, and it could not be read: try again")
+                Err("this order is valued at the exchange's own price when that is higher than its own, and it could not be read: try again")
             };
         };
-        let unreadable = "a sell that states no price and size can't be valued";
-        let stated = order
-            .get("limit_price_micro")
-            .and_then(Value::as_u64)
-            .ok_or(unreadable)?;
-        let quantity = order
-            .get("quantity_micro")
-            .and_then(Value::as_u64)
-            .ok_or(unreadable)?;
-        order.insert("reference_price_micro".into(), json!(reference));
-        if reference > stated {
-            let worth = (u128::from(quantity) * u128::from(reference)).div_ceil(1_000_000);
-            let worth = u64::try_from(worth)
-                .ok()
-                .filter(|worth| *worth <= i64::MAX as u64)
-                .ok_or("a sell's value at the exchange's price is too large to read")?;
-            order.insert("amount_micro".into(), json!(worth));
+        let unreadable = "an order that states no size and value can't be valued";
+        let too_large = "an order's value at the exchange's price is too large to read";
+        let number = |name: &str| order.get(name).and_then(Value::as_u64);
+        let quantity = number("quantity_micro").ok_or(unreadable)?;
+        let stated = number("amount_micro").ok_or(unreadable)?;
+        let mut at_market = worth(quantity, mantissa, scale).ok_or(too_large)?;
+        if triggered {
+            let trigger = number("trigger_price_micro").ok_or(unreadable)?;
+            at_market = at_market.max(worth(quantity, trigger.into(), 6).ok_or(too_large)?);
+            if !sell {
+                let more = 10_000 + u128::from(reference.trigger_slippage_bps);
+                at_market = worth(at_market, more, 4).ok_or(too_large)?;
+            }
         }
+        if let Some(recorded) = micro(mantissa, scale) {
+            order.insert("reference_price_micro".into(), json!(recorded));
+        }
+        order.insert("amount_micro".into(), json!(stated.max(at_market)));
         Ok(())
     };
     let Some(parameters) = action.parameters.as_object_mut() else {

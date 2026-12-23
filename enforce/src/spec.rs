@@ -125,10 +125,12 @@ pub struct Adapter {
 /// Typing stays a function of the request alone: [`crate::Adapters::price_reads`]
 /// says which reads an `order.place` needs, the caller makes them at the
 /// adapter's own host, and [`crate::price`] values each sell at the higher of
-/// its own price and the one read.
+/// its own price and the one read. An order whose trigger fills at the market
+/// (`trigger_market` "yes") is valued there too, of either side: its own price
+/// does not bound what it is filled at.
 ///
 /// An order names its read in the parameter `price_source` and its price in
-/// the answer in `price_key`. The answer is a JSON object of decimal texts,
+/// the answer in `price_key`; `market` is `perp` or `spot`. The answer is a JSON object of decimal texts,
 /// its keys compared without case.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -138,6 +140,10 @@ pub struct ReferencePrices {
     pub path: String,
     /// Source name → the JSON body of its read.
     pub sources: BTreeMap<String, Value>,
+    /// How far past the market a buy whose trigger fills at the market
+    /// (`trigger_market` "yes") may be filled, in hundredths of a percent.
+    #[serde(default)]
+    pub trigger_slippage_bps: u32,
 }
 
 /// A hash, in the typed data, of a payload carried beside it: in the

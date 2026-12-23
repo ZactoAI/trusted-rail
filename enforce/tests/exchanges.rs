@@ -188,6 +188,70 @@ fn a_hyperliquid_sell_is_worth_its_size_at_the_higher_of_its_price_and_the_marke
     );
     assert_eq!(p["amount_micro"], worth.iter().sum::<u64>());
 
+    // A price under a millionth keeps every digit: 1e9 of a token "at 0.00000001", whose
+    // mid is 0.00000063, is worth $630, not $10; and 1e6 at 0.000007 with a mid of
+    // 0.00000717 is worth $7.17, not $8.
+    let main = &adapters.price_reads(&sell)[0];
+    let tiny = (
+        main.clone(),
+        json!({"@33": "0.00000063", "@7": "0.00000717"}),
+    );
+    let dust = action(exchange(hl_order(order(
+        10033,
+        false,
+        "0.00000001",
+        "1000000000",
+        false,
+    ))));
+    assert_eq!(dust.parameters["amount_micro"], 10_000_000u64);
+    let (_, _, p) = money(price(dust, &adapters, std::slice::from_ref(&tiny)));
+    assert_eq!(p["amount_micro"], 630_000_000u64);
+    assert_eq!(p["reference_price_micro"], 1u64);
+    let near = action(exchange(hl_order(order(
+        10007, false, "0.000007", "1000000", false,
+    ))));
+    let (_, _, p) = money(price(near, &adapters, &[tiny]));
+    assert_eq!(p["amount_micro"], 7_170_000u64);
+
+    // A spot sale reduces no position: marked reduce-only, it is still refused when
+    // its price was not read.
+    let spot = action(exchange(hl_order(order(10001, false, "1", "10", true))));
+    assert_eq!(spot.parameters["market"], "spot");
+    assert!(refused(price(spot, &adapters, &[])).contains("could not be read"));
+
+    // A trigger that fills at the market is not bounded by the order's own price, on
+    // either side: it is worth its size at the higher of its trigger and the market,
+    // and a buy 10% more.
+    let stop = |buy: bool, trigger: &str, market: bool, reduce: bool| {
+        action(exchange(hl_order(
+            json!({"a": 0, "b": buy, "p": "1", "s": "1", "r": reduce,
+            "t": {"trigger": {"isMarket": market, "triggerPx": trigger, "tpsl": "sl"}}}),
+        )))
+    };
+    let buy = stop(true, "110000", true, false);
+    assert_eq!(adapters.price_reads(&buy).len(), 1);
+    let (_, _, p) = money(price(buy.clone(), &adapters, &[mids(main)]));
+    assert_eq!(p["amount_micro"], 121_000_000_000u64);
+    let (_, _, p) = money(price(
+        stop(true, "90000", true, false),
+        &adapters,
+        &[mids(main)],
+    ));
+    assert_eq!(p["amount_micro"], 110_000_550_000u64);
+    let (_, _, p) = money(price(
+        stop(false, "110000", true, false),
+        &adapters,
+        &[mids(main)],
+    ));
+    assert_eq!(p["amount_micro"], 110_000_000_000u64);
+    assert!(refused(price(buy, &adapters, &[])).contains("could not be read"));
+    // One that only reduces a perpetual still goes through unread.
+    money(price(stop(true, "110000", true, true), &adapters, &[]));
+    // A trigger with a limit is a buy at its own price or lower: left as it is.
+    let limit = stop(true, "110000", false, false);
+    assert!(adapters.price_reads(&limit).is_empty());
+    assert_eq!(price(limit.clone(), &adapters, &[]), Typed::Money(limit));
+
     // The testnet's orders are checked against the testnet's prices.
     let body =
         json!({"action": hl_order(order(0, false, "1", "1", false)), "nonce": 1, "signature": {}});
