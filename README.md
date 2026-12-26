@@ -191,7 +191,7 @@ python3 scripts/check_engine_features.py
 python3 -O -m unittest discover -s tests -p 'test_*.py'
 ```
 
-Build with the Ziren MIPS toolchain (tested with `rustc +zkm` 1.94.0-dev):
+Build with the Ziren MIPS toolchain (tested with `rustc +zkm` 1.103.0-dev, release 20261223):
 
 ```sh
 export CARGO_TARGET_DIR=/absolute/path/outside-repository/build
