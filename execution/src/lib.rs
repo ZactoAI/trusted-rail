@@ -2,7 +2,7 @@
 //! consumes budget once; claiming dispatch is a separate, revocation-fenced
 //! transition. An ambiguous external outcome is never automatically resent.
 use async_trait::async_trait;
-use serde::{Deserialize, Serialize};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::Value;
 use std::{
     future::Future,
@@ -14,12 +14,14 @@ mod algorithms;
 pub mod audit;
 mod keys;
 mod launch;
+mod proof;
 pub use algorithms::{Algorithm, Key, PublicKey};
 pub use keys::{
     sign, Entry, KeyIds, PublicKeys, Record, Signer, CHECKPOINT_CONTEXT, SEGMENT_CONTEXT,
     SNAPSHOT_CONTEXT,
 };
 pub use launch::{valid_host, LaunchBinding};
+pub use proof::{Outcome, ProofRequest, ProofVerifier, Proofs, Run};
 
 pub const PROTOCOL: u32 = 2;
 pub const WALLET_CAPABILITY: &str = "wallet-sign-v2";
@@ -223,6 +225,10 @@ pub trait Authority: Send + Sync {
     async fn prepare(&self, request: &Request) -> Result<Signed, Error>;
     async fn claim(&self, claim: &Claim) -> Result<Signed, Error>;
     async fn complete(&self, completion: &Completion) -> Result<Signed, Error>;
+    /// Evidence is checked by its proofs, so this answer carries no signature.
+    async fn proofs(&self, _: &ProofRequest) -> Result<Proofs, Error> {
+        Err(Error::Unavailable)
+    }
 }
 
 /// Operator-configured endpoint and credentials. Never construct from agent input.
@@ -246,7 +252,6 @@ impl HttpAuthority {
         }
         let client = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
-            .timeout(Duration::from_secs(10))
             .build()
             .map_err(|_| Error::Invalid)?;
         Ok(Self {
@@ -256,9 +261,20 @@ impl HttpAuthority {
         })
     }
     async fn post(&self, path: &str, body: &impl Serialize) -> Result<Signed, Error> {
+        self.fetch(path, body, 512 * 1024, Duration::from_secs(10))
+            .await
+    }
+    async fn fetch<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        body: &impl Serialize,
+        max: usize,
+        timeout: Duration,
+    ) -> Result<T, Error> {
         let mut response = self
             .client
             .post(format!("{}{path}", self.base))
+            .timeout(timeout)
             .bearer_auth(&self.token)
             .json(body)
             .send()
@@ -266,13 +282,12 @@ impl HttpAuthority {
             .map_err(|_| Error::Unavailable)?;
         match response.status().as_u16() {
             200 => {
-                const MAX: usize = 512 * 1024;
-                if response.content_length().is_some_and(|n| n > MAX as u64) {
+                if response.content_length().is_some_and(|n| n > max as u64) {
                     return Err(Error::Untrusted);
                 }
                 let mut bytes = Vec::new();
                 while let Some(chunk) = response.chunk().await.map_err(|_| Error::Unavailable)? {
-                    if bytes.len().saturating_add(chunk.len()) > MAX {
+                    if bytes.len().saturating_add(chunk.len()) > max {
                         return Err(Error::Untrusted);
                     }
                     bytes.extend_from_slice(&chunk);
@@ -297,6 +312,17 @@ impl Authority for HttpAuthority {
     async fn complete(&self, completion: &Completion) -> Result<Signed, Error> {
         self.post("/v2/executions/complete", completion).await
     }
+    async fn proofs(&self, request: &ProofRequest) -> Result<Proofs, Error> {
+        // A compressed proof is about 2 MB in base64, and a binding has up to 8 mandates.
+        const MAX: usize = 32 * 1024 * 1024;
+        self.fetch(
+            "/v2/executions/proof",
+            request,
+            MAX,
+            Duration::from_secs(60),
+        )
+        .await
+    }
 }
 
 pub struct Client<T> {
@@ -308,6 +334,7 @@ pub struct Client<T> {
 pub struct Permit {
     request: Box<Request>,
     nonce: String,
+    signed: Signed,
 }
 /// Durable correlation for an observed response. Restoring it can report an
 /// outcome, but cannot obtain permission to dispatch the action again.
@@ -316,12 +343,17 @@ pub struct Permit {
 pub struct Receipt {
     request: Request,
     nonce: String,
+    /// The Authority's signed answer that permitted the dispatch, to check against its
+    /// proofs. Receipts stored without one can still report an outcome.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    signed: Option<Signed>,
 }
 impl Permit {
     pub fn receipt(&self) -> Receipt {
         Receipt {
             request: (*self.request).clone(),
             nonce: self.nonce.clone(),
+            signed: Some(self.signed.clone()),
         }
     }
 }
@@ -341,14 +373,31 @@ impl<T: Authority> Client<T> {
         receipt: Receipt,
         result: Result<Value, ()>,
     ) -> Result<Value, Error> {
-        self.finish(
-            Permit {
-                request: Box::new(receipt.request),
-                nonce: receipt.nonce,
-            },
-            result,
-        )
-        .await
+        self.complete(receipt.request, receipt.nonce, result).await
+    }
+    /// Checks the proofs of a dispatched execution's decisions, one outcome per mandate.
+    /// Proofs come minutes after a dispatch: ask again while one is `Unproven`. An error
+    /// says nothing about the decisions.
+    pub async fn check(
+        &self,
+        receipt: &Receipt,
+        verifier: &dyn ProofVerifier,
+    ) -> Result<Vec<Outcome>, Error> {
+        let signed = receipt.signed.clone().ok_or(Error::Invalid)?;
+        let snapshot = self.verify(&receipt.request, signed)?;
+        let mut outcomes = Vec::new();
+        for receipts in [false, true] {
+            let request = ProofRequest {
+                request: receipt.request.clone(),
+                receipts,
+            };
+            let proofs = self.authority.proofs(&request).await?;
+            outcomes = proofs.check(&snapshot, verifier)?;
+            if !outcomes.contains(&Outcome::ReceiptNeeded) {
+                break;
+            }
+        }
+        Ok(outcomes)
     }
     /// `keys` are the Authority's full public keys; each one's signature is
     /// required.
@@ -412,7 +461,7 @@ impl<T: Authority> Client<T> {
                     e
                 }
             })?;
-        let snapshot = self.verify(&request, claimed)?;
+        let snapshot = self.verify(&request, claimed.clone())?;
         if snapshot.state == State::Cancelled {
             return Err(Error::Denied);
         }
@@ -425,17 +474,26 @@ impl<T: Authority> Client<T> {
         Ok(Begin::Dispatch(Permit {
             request: Box::new(request),
             nonce,
+            signed: claimed,
         }))
     }
     pub async fn finish(&self, permit: Permit, result: Result<Value, ()>) -> Result<Value, Error> {
+        self.complete(*permit.request, permit.nonce, result).await
+    }
+    async fn complete(
+        &self,
+        request: Request,
+        nonce: String,
+        result: Result<Value, ()>,
+    ) -> Result<Value, Error> {
         let state = if result.is_ok() {
             State::Succeeded
         } else {
             State::Unknown
         };
         let completion = Completion {
-            request: (*permit.request).clone(),
-            nonce: permit.nonce,
+            request,
+            nonce,
             state,
             result: result.ok(),
         };
@@ -444,7 +502,7 @@ impl<T: Authority> Client<T> {
             .complete(&completion)
             .await
             .map_err(|_| Error::Unknown)?;
-        let snapshot = self.verify(&permit.request, signed)?;
+        let snapshot = self.verify(&completion.request, signed)?;
         if snapshot.state == State::Succeeded {
             snapshot.result.ok_or(Error::Untrusted)
         } else {
