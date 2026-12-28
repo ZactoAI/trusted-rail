@@ -26,14 +26,11 @@ fn launch_defaults_preserve_existing_hashes_but_never_allow_v1_downgrade() {
 #[test]
 fn platform_hosts_are_checked_and_never_reach_the_authority() {
     let value = json!({"issuer":"clawup","owner":"owner","agent":"agent","names":["a"],
-        "platform_hosts":["api.clawup.org","routerbase.com"]});
+        "platform_hosts":["api.zacto.ai","routerbase.com"]});
     let binding: LaunchBinding = serde_json::from_value(value.clone()).unwrap();
     binding.validate().unwrap();
     assert_eq!(serde_json::to_value(&binding).unwrap(), value);
-    assert_eq!(
-        binding.platform_hosts(),
-        ["api.clawup.org", "routerbase.com"]
-    );
+    assert_eq!(binding.platform_hosts(), ["api.zacto.ai", "routerbase.com"]);
     let bound = binding.bind(request().binding.execution).unwrap();
     assert!(serde_json::to_value(&bound)
         .unwrap()
